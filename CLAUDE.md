@@ -18,6 +18,7 @@ Prototype for a 2-person vibe-coding mini hackathon. **~45 minutes of build time
 - Enable Row Level Security on every table. For a demo, simple policies are fine (e.g. public read, authenticated insert).
 - Auth: prefer email magic link or anonymous sign-in (fastest to demo). Avoid OAuth setup during the hackathon.
 - Keep the schema tiny: 1–3 tables.
+- Supabase MCP (`.mcp.json`) is scoped to this project: use it to create tables, RLS policies, and seed data via migrations. Log in once via `/mcp`.
 
 ## Commands
 
