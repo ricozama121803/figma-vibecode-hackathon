@@ -9,6 +9,16 @@ Prototype for a 2-person vibe-coding mini hackathon. **~45 minutes of build time
 - Deployed on Vercel: every push to `main` auto-deploys to production through the GitHub integration (no GitHub Actions)
 - Designs come from Figma / Figma Make (Figma MCP is available in Claude Code)
 
+## Backend (optional): Supabase
+
+- Only use it if the idea truly needs it (shared data across users, auth, realtime). Otherwise use mock data.
+- Client: `src/lib/supabase.ts` exports `supabase` (or `null` if env vars are missing) and `hasBackend`. Always handle `null` with a mock-data fallback so the demo never breaks.
+- Env vars: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` in `.env.local` (local) and in Vercel project env vars (deploys). See `.env.example`.
+- Only the anon/publishable key goes in the frontend. **Never** put the service_role/secret key in client code or commit it.
+- Enable Row Level Security on every table. For a demo, simple policies are fine (e.g. public read, authenticated insert).
+- Auth: prefer email magic link or anonymous sign-in (fastest to demo). Avoid OAuth setup during the hackathon.
+- Keep the schema tiny: 1–3 tables.
+
 ## Commands
 
 ```bash
