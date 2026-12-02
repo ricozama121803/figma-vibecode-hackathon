@@ -29,6 +29,12 @@ Prototype for a 2-person vibe-coding mini hackathon. **~45 minutes of build time
 - When given a Figma frame link with animations, use the Figma MCP's motion context (`get_motion_context`, via the `figma-implement-motion` skill) to match the design's timing and easing.
 - Tools: the `/motion` skill and the `motion` MCP server (free docs search) are set up in this repo.
 
+## Hidden style lab (`/lab`)
+
+- `/lab` (not linked anywhere) shows the same login screen in 15 UI styles from our UI/UX playbook, with a switcher bar and a "Copy prompt" button. Code: `src/lab/` (lazy-loaded; style prompts in `src/lab/styles/prompts.ts`).
+- It's a reference for picking and prompting a style. Don't import from `src/lab/` into the real app; build the real app from `src/Home.tsx` / `src/App.tsx`.
+- To add a style: create `src/lab/styles/<Name>.tsx` using `useLoginForm()` from `./shared`, add its prompt, register it in `src/lab/styles/index.ts`.
+
 ## Commands
 
 ```bash

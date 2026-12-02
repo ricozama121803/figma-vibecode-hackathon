@@ -18,11 +18,11 @@ Prizes: Best UI/UX · Most Technical · Closest to Theme.
 - [x] Approve the `supabase` MCP, then `/mcp` → supabase → log in
 - [x] Test it: ask Claude "list my Supabase tables" (empty is fine)
 - [x] Save the Supabase DB password somewhere besides `.env.local` (`~/projects/figma-vibecode/supabase-db-pass.bak`)
-- [ ] Practice run **in this repo** (mock theme "Small acts of kindness")
+- [x] Practice run **in this repo** (mock theme "Small acts of kindness")
   - Make a Figma Make file in **Enrico Team**, paste the link to Claude, have it build the UI in React + Tailwind
   - Run `npm run dev` here to preview at http://localhost:5173
   - **Don't push practice work** (every push to `main` redeploys the live site)
-  - When done, reset to the pre-practice commit: `git reset --hard <commit>` + `git clean -fd` (ask Claude for the hash)
+  - Kept: the style lab lives at the hidden `/lab` page
 - [ ] Bring laptop and charger
 
 ## Once you know your partner (assigned at the event)

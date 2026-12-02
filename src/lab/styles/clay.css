@@ -1,0 +1,591 @@
+/* Clay style (from the Figma Make "mello" file). Scoped to .clay-app. */
+.clay-app {
+  --ink: #332e4c;
+  --muted: #6d6783;
+  --lavender: #e9e4fa;
+  --lavender-deep: #d9d0f4;
+  --surface: #f8f5ff;
+  --coral: #f2787d;
+  --coral-dark: #b94755;
+  --mint: #a9dfcd;
+  --focus: #554a9e;
+  --shadow-dark: rgba(91, 78, 134, 0.2);
+  --shadow-light: rgba(255, 255, 255, 0.85);
+  font-family: "Nunito", ui-rounded, "Arial Rounded MT Bold", sans-serif;
+}
+
+.clay-app {
+  min-height: 100vh;
+  overflow: hidden;
+  background: var(--lavender);
+  color: var(--ink);
+}
+
+.clay-nav {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  height: 80px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 24px;
+}
+
+.clay-brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  border-radius: 12px;
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+}
+
+.brand-bubble {
+  position: relative;
+  display: flex;
+  width: 39px;
+  height: 39px;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border-radius: 14px;
+  background: var(--coral);
+  box-shadow:
+    inset 3px 3px 5px rgba(255, 255, 255, 0.45),
+    inset -3px -3px 5px rgba(151, 54, 65, 0.2),
+    5px 6px 10px rgba(91, 78, 134, 0.18);
+}
+
+.brand-bubble span {
+  width: 5px;
+  height: 8px;
+  border-radius: 5px;
+  background: var(--ink);
+}
+
+.nav-link {
+  border-radius: 14px;
+  padding: 10px 14px;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+  transition:
+    color 180ms ease,
+    background 180ms ease;
+}
+
+.nav-link:hover {
+  background: rgba(255, 255, 255, 0.4);
+  color: var(--ink);
+}
+
+.clay-brand:focus-visible,
+.nav-link:focus-visible,
+.clay-field a:focus-visible,
+.join-copy a:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.clay-layout {
+  display: grid;
+  min-height: calc(100vh - 80px);
+}
+
+.welcome-panel {
+  display: none;
+}
+
+.login-section {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 20px 56px;
+}
+
+.login-card {
+  width: 100%;
+  max-width: 500px;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  border-radius: 36px;
+  background: var(--surface);
+  padding: 30px 22px;
+  box-shadow:
+    18px 18px 36px var(--shadow-dark),
+    -14px -14px 30px var(--shadow-light),
+    inset 2px 2px 2px rgba(255, 255, 255, 0.95);
+}
+
+.login-heading {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 34px;
+}
+
+.wave-icon {
+  display: grid;
+  width: 54px;
+  height: 54px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 19px;
+  background: #ffd391;
+  color: #83551c;
+  box-shadow:
+    inset 4px 4px 6px rgba(255, 255, 255, 0.62),
+    inset -4px -4px 7px rgba(181, 126, 45, 0.16),
+    5px 7px 12px rgba(91, 78, 134, 0.15);
+}
+
+.wave-icon svg {
+  width: 30px;
+}
+
+.login-heading h2 {
+  font-size: 1.75rem;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+}
+
+.login-heading p {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.login-card form {
+  display: grid;
+  gap: 24px;
+}
+
+.clay-field {
+  display: grid;
+  gap: 9px;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.clay-field a {
+  border-radius: 4px;
+  color: var(--coral-dark);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.clay-field a:hover,
+.join-copy a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.input-shell {
+  display: flex;
+  min-height: 58px;
+  align-items: center;
+  gap: 12px;
+  border: 2px solid transparent;
+  border-radius: 18px;
+  background: #efebf8;
+  padding: 0 15px;
+  box-shadow:
+    inset 5px 5px 10px rgba(112, 96, 157, 0.17),
+    inset -5px -5px 10px rgba(255, 255, 255, 0.95);
+  transition:
+    border-color 180ms ease,
+    background 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.input-shell:focus-within {
+  border-color: var(--focus);
+  background: #f4f1fb;
+  box-shadow:
+    inset 3px 3px 7px rgba(112, 96, 157, 0.14),
+    0 0 0 4px rgba(85, 74, 158, 0.13);
+}
+
+.input-shell > svg {
+  width: 21px;
+  flex: 0 0 auto;
+  color: var(--muted);
+}
+
+.input-shell input {
+  min-width: 0;
+  flex: 1;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: 0.9rem;
+  font-weight: 600;
+  outline: none;
+}
+
+.input-shell input::placeholder {
+  color: #918ba5;
+}
+
+.eye-button {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 13px;
+  color: var(--muted);
+  transition: background 150ms ease;
+}
+
+.eye-button:hover {
+  background: rgba(85, 74, 158, 0.09);
+}
+
+.eye-button:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.eye-button svg {
+  width: 20px;
+}
+
+.remember-row {
+  display: flex;
+  width: fit-content;
+  min-height: 34px;
+  cursor: pointer;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.remember-row input {
+  width: 19px;
+  height: 19px;
+  accent-color: var(--focus);
+}
+
+.remember-row:focus-within {
+  border-radius: 6px;
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.clay-button {
+  display: flex;
+  min-height: 58px;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border-radius: 19px;
+  background: var(--coral);
+  color: #3f1e26;
+  font-size: 0.9rem;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow:
+    inset 4px 4px 7px rgba(255, 255, 255, 0.38),
+    inset -4px -5px 8px rgba(146, 47, 61, 0.2),
+    7px 9px 15px rgba(100, 71, 110, 0.23);
+  transition:
+    box-shadow 160ms ease,
+    background 160ms ease;
+}
+
+.clay-button svg {
+  width: 20px;
+  transition: transform 180ms ease-out;
+}
+
+.clay-button:hover:not(:disabled) {
+  background: #f58489;
+  box-shadow:
+    inset 4px 4px 7px rgba(255, 255, 255, 0.4),
+    inset -4px -5px 8px rgba(146, 47, 61, 0.18),
+    9px 12px 18px rgba(100, 71, 110, 0.26);
+}
+
+.clay-button:hover:not(:disabled) svg {
+  transform: translateX(3px);
+}
+
+.clay-button:active:not(:disabled) {
+  box-shadow:
+    inset 5px 5px 9px rgba(146, 47, 61, 0.2),
+    inset -3px -3px 5px rgba(255, 255, 255, 0.28),
+    3px 4px 8px rgba(100, 71, 110, 0.2);
+}
+
+.clay-button:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 4px;
+}
+
+.clay-button:disabled {
+  cursor: not-allowed;
+  background: #d8d3df;
+  color: #817b8c;
+  box-shadow:
+    inset 3px 3px 6px rgba(255, 255, 255, 0.45),
+    inset -3px -3px 6px rgba(85, 74, 109, 0.12);
+}
+
+.join-copy {
+  margin-top: 30px;
+  color: var(--muted);
+  text-align: center;
+  font-size: 0.78rem;
+}
+
+.join-copy a {
+  border-radius: 4px;
+  color: var(--coral-dark);
+  font-weight: 800;
+}
+
+.toast {
+  position: fixed;
+  right: 20px;
+  bottom: 88px;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  border-radius: 20px;
+  background: var(--surface);
+  padding: 12px 14px;
+  color: var(--ink);
+  font-size: 0.82rem;
+  font-weight: 800;
+  box-shadow:
+    10px 12px 24px var(--shadow-dark),
+    inset 2px 2px 3px white;
+}
+
+.toast-check {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--mint);
+}
+
+.toast button {
+  border-radius: 12px;
+  padding: 8px;
+  color: var(--coral-dark);
+  font-size: 0.72rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.toast button:hover {
+  background: #eee9f8;
+}
+
+@media (min-width: 900px) {
+  .clay-nav {
+    height: 96px;
+    padding: 0 5vw;
+  }
+
+  .clay-layout {
+    grid-template-columns: minmax(380px, 1fr) minmax(500px, 0.9fr);
+    min-height: calc(100vh - 96px);
+    padding: 0 5vw 5vw;
+    gap: 5vw;
+  }
+
+  .welcome-panel {
+    display: flex;
+    min-height: 620px;
+    flex-direction: column;
+    justify-content: center;
+    padding-left: 3vw;
+  }
+
+  .welcome-copy {
+    position: relative;
+    z-index: 2;
+    max-width: 560px;
+  }
+
+  .kicker {
+    margin-bottom: 16px;
+    color: var(--coral-dark) !important;
+    font-size: 0.78rem !important;
+    font-weight: 800 !important;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .welcome-copy h1 {
+    font-size: clamp(3.75rem, 6vw, 6.5rem);
+    font-weight: 800;
+    line-height: 0.94;
+    letter-spacing: -0.065em;
+  }
+
+  .welcome-copy > p {
+    max-width: 460px;
+    margin-top: 24px;
+    color: var(--muted);
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.7;
+  }
+
+  .login-section {
+    padding: 0;
+  }
+
+  .login-card {
+    padding: 42px;
+  }
+
+  .mascot-wrap {
+    position: relative;
+    width: 250px;
+    height: 180px;
+    margin-top: 42px;
+    margin-left: auto;
+    margin-right: 5vw;
+  }
+
+  .mascot {
+    position: absolute;
+    z-index: 2;
+    top: 0;
+    left: 35px;
+    width: 160px;
+    height: 135px;
+    border-radius: 48% 52% 45% 55% / 52% 45% 55% 48%;
+    background: var(--mint);
+    box-shadow:
+      inset 12px 10px 18px rgba(255, 255, 255, 0.5),
+      inset -12px -14px 20px rgba(49, 122, 98, 0.2),
+      14px 18px 25px rgba(91, 78, 134, 0.18);
+  }
+
+  .mascot-shine {
+    position: absolute;
+    top: 21px;
+    left: 30px;
+    width: 55px;
+    height: 20px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.38);
+    transform: rotate(-14deg);
+    filter: blur(2px);
+  }
+
+  .mascot-face {
+    position: absolute;
+    top: 56px;
+    left: 45px;
+    display: flex;
+    width: 70px;
+    justify-content: space-between;
+  }
+
+  .eye {
+    width: 8px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--ink);
+  }
+
+  .smile {
+    position: absolute;
+    top: 15px;
+    left: 25px;
+    width: 21px;
+    height: 12px;
+    border-bottom: 3px solid var(--ink);
+    border-radius: 50%;
+  }
+
+  .mascot-cheek {
+    position: absolute;
+    top: 77px;
+    width: 17px;
+    height: 9px;
+    border-radius: 50%;
+    background: rgba(242, 120, 125, 0.6);
+  }
+
+  .cheek-left {
+    left: 27px;
+  }
+
+  .cheek-right {
+    right: 27px;
+  }
+
+  .mascot-shadow {
+    position: absolute;
+    bottom: 13px;
+    left: 42px;
+    width: 150px;
+    height: 25px;
+    border-radius: 50%;
+    background: rgba(78, 66, 112, 0.14);
+    filter: blur(8px);
+  }
+
+  .spark {
+    position: absolute;
+    width: 22px;
+    height: 22px;
+    filter: drop-shadow(3px 4px 3px rgba(91, 78, 134, 0.15));
+  }
+
+  .spark::before,
+  .spark::after {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    border-radius: 10px;
+    background: #d98a15;
+    content: "";
+  }
+
+  .spark::before {
+    width: 5px;
+    height: 100%;
+  }
+
+  .spark::after {
+    width: 100%;
+    height: 5px;
+  }
+
+  .spark-one {
+    top: 4px;
+    right: 12px;
+  }
+
+  .spark-two {
+    bottom: 45px;
+    left: 2px;
+    width: 15px;
+    height: 15px;
+  }
+
+  .spark-two::before,
+  .spark-two::after {
+    background: var(--coral);
+  }
+}
