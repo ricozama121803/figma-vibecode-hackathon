@@ -20,6 +20,15 @@ Prototype for a 2-person vibe-coding mini hackathon. **~45 minutes of build time
 - Keep the schema tiny: 1–3 tables.
 - Supabase MCP (`.mcp.json`) is scoped to this project: use it to create tables, RLS policies, and seed data via migrations. Log in once via `/mcp`.
 
+## Animations: Motion
+
+- Use **Motion** (`motion` package, import from `motion/react`) for all animations. Don't add GSAP or other animation libraries.
+- Keep animations quick and subtle: roughly **150–400ms**, `easeOut` or springs.
+- Animate `transform` (x, y, scale, rotate) and `opacity`, not layout properties (width, height, top, left, margin).
+- Respect `prefers-reduced-motion`: use `useReducedMotion()` and drop movement (keep a simple fade or nothing).
+- When given a Figma frame link with animations, use the Figma MCP's motion context (`get_motion_context`, via the `figma-implement-motion` skill) to match the design's timing and easing.
+- Tools: the `/motion` skill and the `motion` MCP server (free docs search) are set up in this repo.
+
 ## Commands
 
 ```bash

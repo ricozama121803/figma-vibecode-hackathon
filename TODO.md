@@ -14,16 +14,18 @@ Prizes: Best UI/UX · Most Technical · Closest to Theme.
 
 ## Before the event
 
-- [ ] Start a new Claude session here: `cd ~/projects/figma-vibecode/figma-vibecode-hackathon && claude`
-- [ ] Approve the `supabase` MCP, then `/mcp` → supabase → log in
-- [ ] Test it: ask Claude "list my Supabase tables" (empty is fine)
-- [ ] Save the Supabase DB password somewhere besides `.env.local`
-- [ ] Practice run (optional): `~/projects/figma-vibecode/practice` (local only, mock theme "Small acts of kindness")
+- [x] Start a new Claude session here: `cd ~/projects/figma-vibecode/figma-vibecode-hackathon && claude`
+- [x] Approve the `supabase` MCP, then `/mcp` → supabase → log in
+- [x] Test it: ask Claude "list my Supabase tables" (empty is fine)
+- [x] Save the Supabase DB password somewhere besides `.env.local` (`~/projects/figma-vibecode/supabase-db-pass.bak`)
+- [ ] Practice run **in this repo** (mock theme "Small acts of kindness")
   - Make a Figma Make file in **Enrico Team**, paste the link to Claude, have it build the UI in React + Tailwind
-  - Run `npm run dev` in that folder to preview
+  - Run `npm run dev` here to preview at http://localhost:5173
+  - **Don't push practice work** (every push to `main` redeploys the live site)
+  - When done, reset to the pre-practice commit: `git reset --hard <commit>` + `git clean -fd` (ask Claude for the hash)
 - [ ] Bring laptop and charger
 
-## Once you know your partner
+## Once you know your partner (assigned at the event)
 
 - [ ] Add them to GitHub, then they accept the invite:
   ```bash
@@ -33,6 +35,13 @@ Prizes: Best UI/UX · Most Technical · Closest to Theme.
 - [ ] They need `.env.local` with `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (share privately, not in git)
 - [ ] If they'll use the Supabase MCP, invite them in the Supabase dashboard (Organization → Team)
 - [ ] Optionally invite them to the Figma Make file
+
+## Animation tooling (set up)
+
+- [x] `motion` installed; `/motion` skill + `motion` MCP (free) in this repo
+- [x] `figma-implement-motion` skill (ships with the Figma plugin)
+- [x] LottieFiles MCP added (user scope)
+- [ ] Restart Claude Code, then `/mcp` → approve `motion`; `/mcp` → `lottiefiles` → sign in
 
 ## First 10 minutes after the theme reveal
 
