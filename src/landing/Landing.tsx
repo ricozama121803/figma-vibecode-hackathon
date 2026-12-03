@@ -5,6 +5,7 @@ import EncoreVote from './EncoreVote'
 import ShowTickets from './ShowTickets'
 import HoloPass from './HoloPass'
 import Parallax from './Parallax'
+import RoomQR from './RoomQR'
 import { features } from '../data/concert'
 
 // Liquid palette (from the Figma Make "Reverb" design), applied to HOLOSTAGE.
@@ -120,19 +121,21 @@ export default function Landing() {
           </a>
         </header>
 
-        <motion.div style={{ y: heroTextY, opacity: heroTextOpacity }} className="relative z-[2] mx-auto mt-[clamp(70px,13vh,160px)] w-[min(1280px,calc(100%-40px))]">
+        <div className="relative z-[2] mx-auto mt-[clamp(40px,8vh,110px)] grid w-[min(1280px,calc(100%-40px))] items-center gap-12 lg:grid-cols-[1fr_400px]">
+        <motion.div style={{ y: heroTextY, opacity: heroTextOpacity }}>
           <motion.p {...rise(0)} className="mb-5 flex items-center gap-3.5 text-[0.65rem] font-bold uppercase tracking-[0.13em]">
             <span className="grid size-8 place-items-center rounded-full border-[1.5px] border-[#161616] text-[0.56rem]">01</span>
             <span className="size-2 animate-pulse rounded-full bg-[#ff3b30] motion-reduce:animate-none" />
             Live now · <span className="tabular-nums">{watching.toLocaleString()}</span> watching
           </motion.p>
-          <motion.h1 {...rise(0.06)} className="rv-head max-w-[1040px] origin-left scale-x-[0.96] text-[clamp(4.4rem,12.2vw,11rem)] italic leading-[0.74]">
-            Live music
-            <span className="rv-outline block">beyond the stage</span>
+          <motion.h1 {...rise(0.06)} className="rv-head max-w-[1040px] origin-left scale-x-[0.96] text-[clamp(4rem,9vw,8.6rem)] italic leading-[0.76]">
+            Scan in.
+            <span className="rv-outline block">You’re in</span>
+            the show.
           </motion.h1>
-          <motion.div {...rise(0.14)} className="mt-9 flex flex-col items-start gap-6 md:flex-row md:items-center md:justify-between">
+          <motion.div {...rise(0.14)} className="mt-9 flex flex-col items-start gap-6">
             <p className="max-w-[380px] text-[0.85rem] leading-relaxed">
-              Hologram singers, volumetric stages and light shows you steer. Scan in, join the crowd from your phone, and claim a pass nobody else has.
+              Point your phone at the code and you appear as a hologram fan in a live virtual concert, with everyone else who scanned. React, cheer, and watch the room fill up.
             </p>
             <div className="flex flex-wrap gap-3">
               <a href="/concert" className="group flex min-w-[230px] items-center justify-between rounded-full border-[1.5px] border-[#161616] py-1.5 pl-5 pr-1.5 text-[0.7rem] font-bold uppercase transition-colors hover:bg-[#161616] hover:text-white">
@@ -148,6 +151,11 @@ export default function Landing() {
           </motion.div>
         </motion.div>
 
+        {/* The main feature: scan into the live holographic concert room */}
+        <motion.div {...rise(0.2)}>
+          <RoomQR />
+        </motion.div>
+        </div>
 
         <a href="#live" className="absolute bottom-6 left-5 z-[4] flex items-center gap-2.5 text-[0.6rem] font-bold uppercase tracking-[0.1em] md:left-[4vw]">
           Scroll to tune in <span className="text-base">↓</span>

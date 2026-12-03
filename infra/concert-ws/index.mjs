@@ -43,9 +43,11 @@ export const handler = async (event) => {
 
 async function broadcast(api, payload, you) {
   const { Items = [] } = await db.send(new ScanCommand({ TableName: TABLE }))
-  const roster = Items.map((i) => ({ id: i.id.S, name: i.name.S, seed: i.seed.S, device: i.device.S, ts: Number(i.ts.N) }))
+  const all = Items.map((i) => ({ id: i.id.S, name: i.name.S, seed: i.seed.S, device: i.device.S, ts: Number(i.ts.N) }))
     .sort((a, b) => a.ts - b.ts)
-  await Promise.all(roster.map(async (c) => {
+  // Spectators (e.g. the landing page's live counter) receive updates but don't appear in the crowd.
+  const roster = all.filter((c) => c.device !== 'spectator')
+  await Promise.all(all.map(async (c) => {
     const data = JSON.stringify(payload ?? { type: 'roster', roster, you: c.id })
     try {
       await api.send(new PostToConnectionCommand({ ConnectionId: c.id, Data: data }))
