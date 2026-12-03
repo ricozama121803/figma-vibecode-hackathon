@@ -3,6 +3,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import HologramStage from './HologramStage'
 import EncoreVote from './EncoreVote'
 import ShowTickets from './ShowTickets'
+import HoloPass from './HoloPass'
 import { features } from '../data/concert'
 
 const holoText = 'bg-[linear-gradient(100deg,#5ef2ff,#a78bfa_40%,#ff4fd8_70%,#ffd36e)] bg-clip-text text-transparent'
@@ -68,7 +69,7 @@ export default function Landing() {
           HOLOSTAGE
         </a>
         <nav className="hidden items-center gap-7 text-sm text-white/60 md:flex">
-          {['Shows', 'Artists', 'Live', 'Holo-merch'].map((l) => (
+          {['Shows', 'Live', 'Pass', 'Artists'].map((l) => (
             <a key={l} href={`#${l.toLowerCase()}`} className="transition-colors hover:text-white">
               {l}
             </a>
@@ -151,6 +152,8 @@ export default function Landing() {
         </div>
         <EncoreVote />
       </section>
+
+      <HoloPass />
 
       {/* Shows */}
       <section id="shows" className="relative z-10 mx-auto max-w-6xl px-5 py-16 md:px-8">

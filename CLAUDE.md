@@ -7,6 +7,13 @@ Prototype for a 2-person vibe-coding mini hackathon. **~45 minutes of build time
 - A futuristic live-music platform: hologram performers/singers, volumetric stage visuals, glowing light projections, immersive concert atmosphere, futuristic ticketing/event discovery, and fan interaction (reactions, live voting, setlist requests, virtual merch). Spectacle and energy, believable concert-tech, **not generic SaaS**.
 - Product: **HOLOSTAGE**. Landing page at `/` (`src/landing/`, mock data in `src/data/concert.ts`). Palette: near-black `#05030f`, cyan `#5ef2ff`, violet `#a78bfa`, magenta `#ff4fd8`, gold `#ffd36e`. Display font: Unbounded (`font-display`).
 
+### Holo-pass (Supabase)
+
+- Flow: landing QR code (`src/landing/HoloPass.tsx`) → `/pass` (name + show, `src/pass/PassPage.tsx`) → `/p/:id` shareable poster (`src/pass/PosterPage.tsx`, Web Share API + PNG export via `html-to-image`).
+- Table `public.posters` (id, user_id, name, show_id, seat, created_at). RLS: public select; anyone can insert only `name`, `show_id`, `user_id` (seat/id/date are DB defaults). Realtime enabled for the live fan wall. SQL in `supabase/migrations/`.
+- Data access in `src/lib/posters.ts` (falls back to localStorage if no backend). Tries anonymous sign-in first, but works even though anonymous auth is currently disabled.
+- QR codes always point at the live URL (`src/lib/urls.ts`), so they work from phones even when demoing on localhost.
+
 ## Stack
 
 - Vite + React 19 + TypeScript

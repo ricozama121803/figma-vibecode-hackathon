@@ -1,14 +1,23 @@
 import { lazy, Suspense } from 'react'
 import Landing from './landing/Landing'
 
-// Hidden pages (not linked anywhere), lazy-loaded so they don't weigh down the main app.
-const StyleLab = lazy(() => import('./lab/StyleLab')) // /lab: UI style lab
-const Rocket = lazy(() => import('./Rocket')) // /rocket: Lottie demo
+// Lazy-loaded routes keep the landing page fast.
+const StyleLab = lazy(() => import('./lab/StyleLab')) // /lab: hidden UI style lab
+const Rocket = lazy(() => import('./Rocket')) // /rocket: hidden Lottie demo
+const PassPage = lazy(() => import('./pass/PassPage')) // /pass: QR code lands here (sign up)
+const PosterPage = lazy(() => import('./pass/PosterPage')) // /p/:id: shareable poster
+
+function route() {
+  const path = window.location.pathname.replace(/\/$/, '')
+  if (path === '/lab') return <StyleLab />
+  if (path === '/rocket') return <Rocket />
+  if (path === '/pass') return <PassPage />
+  const poster = path.match(/^\/p\/([\w-]+)$/)
+  if (poster) return <PosterPage id={poster[1]} />
+  return null
+}
 
 export default function App() {
-  const path = window.location.pathname.replace(/\/$/, '')
-  if (path === '/lab' || path === '/rocket') {
-    return <Suspense fallback={null}>{path === '/lab' ? <StyleLab /> : <Rocket />}</Suspense>
-  }
-  return <Landing />
+  const page = route()
+  return page ? <Suspense fallback={<div className="min-h-dvh bg-[#05030f]" />}>{page}</Suspense> : <Landing />
 }
