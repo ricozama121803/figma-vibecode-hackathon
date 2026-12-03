@@ -9,7 +9,7 @@ export default function ShowTickets({ onReserve }: { onReserve: (artist: string)
   const [reserved, setReserved] = useState<Set<string>>(new Set())
 
   return (
-    <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="grid gap-5 sm:grid-cols-2">
       {shows.map((s, i) => {
         const isReserved = reserved.has(s.id)
         return (

@@ -1,7 +1,10 @@
-@import url("https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;900&family=Archivo:ital,wdth,wght@1,62..125,900&family=Inter:wght@400;500;600;700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;900&family=Archivo:ital,wdth,wght@1,62..125,900&family=Inter:wght@400;500;600;700&family=Archivo+Black&family=Barlow+Condensed:ital,wght@0,800;0,900;1,800;1,900&family=DM+Sans:wght@400;500;700&display=swap");
 @import "tailwindcss";
 
 @theme {
+  --font-cond: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --font-blk: "Archivo Black", sans-serif;
+  --font-dm: "DM Sans", sans-serif;
   --font-wrapped: "Archivo", "Arial Black", sans-serif;
   --font-display: "Unbounded", ui-sans-serif, system-ui, sans-serif;
   --font-inter: "Inter", ui-sans-serif, system-ui, sans-serif;
@@ -54,3 +57,14 @@
     1.5px 1.5px 0 #ff7aa8,
     -1px -1px 0 rgba(255, 122, 168, 0.6);
 }
+
+/* ---- Reverb-style liquid theme (from the Figma Make design) ---- */
+.rv-liquid { position:absolute; inset:0; overflow:hidden; background:#bff5ed; filter:saturate(1.12); pointer-events:none; z-index:-3; }
+.rv-blob { position:absolute; display:block; border-radius:46% 54% 65% 35% / 48% 42% 58% 52%; filter:blur(42px); animation:rv-drift 14s ease-in-out infinite alternate; }
+.rv-grain { position:absolute; inset:0; pointer-events:none; z-index:8; mix-blend-mode:soft-light; opacity:.35;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E"); }
+.rv-head { font-family:var(--font-cond); font-weight:900; letter-spacing:-0.05em; text-transform:uppercase; }
+.rv-outline { -webkit-text-stroke:2px var(--rv-stroke, #161616); color:transparent !important; }
+@keyframes rv-drift { from { border-radius:46% 54% 65% 35% / 48% 42% 58% 52%; translate:-3% -2%; scale:1; } to { border-radius:62% 38% 36% 64% / 39% 61% 39% 61%; translate:4% 3%; scale:1.08; } }
+@keyframes rv-spin { to { transform:rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .rv-blob, .rv-record { animation:none; } }
