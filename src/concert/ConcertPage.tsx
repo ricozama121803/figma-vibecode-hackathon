@@ -5,6 +5,7 @@ import { DotLottieReact } from '../lib/lottie'
 import { CONCERT_WS_URL, SPOTIFY_EMBED, concertUrl } from '../lib/urls'
 import { paletteFor, seedNumber } from '../lib/hologram'
 import { reactions } from '../data/concert'
+import { Arrow, LiquidField, WaveLogo } from '../ui/brand'
 
 type Fan = { id: string; name: string; seed: string; device: string; ts: number }
 type Burst = { key: number; from: string; emoji: string }
@@ -110,7 +111,7 @@ function FanAvatar({ fan, isYou, bursts, still }: { fan: Fan; isYou: boolean; bu
           <path d={h % 2 ? 'M9 28 L2 10 L6 9 L13 26 Z M31 28 L38 10 L34 9 L27 26 Z' : 'M9 28 L1 40 L4 42 L12 31 Z M31 28 L38 10 L34 9 L27 26 Z'} />
         </g>
       </motion.svg>
-      <span className={`mt-1 max-w-[5.5rem] truncate rounded-full px-2 py-0.5 text-[10px] font-semibold ${isYou ? 'bg-white text-black' : 'bg-white/10 text-white/80'}`}>
+      <span className={`mt-1 max-w-[5.5rem] truncate rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${isYou ? 'bg-[#d7ff54] text-[#161616]' : 'bg-white/10 text-white/80'}`}>
         {isYou ? 'You' : fan.name}
         <span className="ml-1 opacity-60">{fan.device === 'mobile' ? '📱' : '💻'}</span>
       </span>
@@ -137,14 +138,23 @@ export default function ConcertPage() {
 
   if (!name) {
     return (
-      <main className="grid min-h-dvh place-items-center bg-[#05030f] px-5 font-inter text-white">
-        <form onSubmit={join} className="w-full max-w-sm text-center">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#ff4fd8]">● Live venue</p>
-          <h1 className="mt-3 font-display text-4xl font-black leading-tight">
-            Enter the{' '}
-            <span className="bg-[linear-gradient(100deg,#5ef2ff,#a78bfa_45%,#ff4fd8)] bg-clip-text text-transparent">holo-concert</span>
+      <main className="relative isolate grid min-h-dvh place-items-center overflow-hidden px-5 font-dm text-[#161616]">
+        <LiquidField />
+        <div aria-hidden className="rv-grain" />
+        <a href="/" className="absolute left-5 top-[max(1.25rem,env(safe-area-inset-top))] z-10 flex items-center gap-2.5 font-blk text-sm tracking-[-0.06em]">
+          <WaveLogo />
+          HOLOSTAGE
+        </a>
+        <form onSubmit={join} className="relative z-10 w-full max-w-md">
+          <p className="flex items-center gap-2 text-[0.65rem] font-bold uppercase tracking-[0.14em]">
+            <span className="size-2 animate-pulse rounded-full bg-[#ff3b30] motion-reduce:animate-none" />
+            Live concert room · NOVA-9
+          </p>
+          <h1 className="rv-head mt-4 text-[clamp(3.6rem,17vw,6.5rem)] italic leading-[0.78]">
+            Enter
+            <span className="rv-outline block">the room.</span>
           </h1>
-          <p className="mt-3 text-white/60">Join from any device. You’ll appear in the crowd for everyone.</p>
+          <p className="mt-5 max-w-xs text-sm leading-relaxed">Pick a name. You’ll appear as a hologram fan in the crowd on every screen.</p>
           <input
             autoFocus
             required
@@ -152,10 +162,16 @@ export default function ConcertPage() {
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             placeholder="Your name"
-            className="mt-8 h-14 w-full rounded-2xl border border-white/15 bg-white/5 px-4 text-center text-lg outline-none focus:border-[#5ef2ff]"
+            className="mt-8 h-14 w-full rounded-full border-2 border-[#161616] bg-white/60 px-6 text-lg font-bold outline-none backdrop-blur placeholder:font-medium placeholder:text-black/40 focus:bg-white"
           />
-          <button type="submit" className="mt-4 h-14 w-full cursor-pointer rounded-full bg-[linear-gradient(100deg,#5ef2ff,#a78bfa,#ff4fd8)] font-bold text-[#05030f] active:scale-[0.98]">
+          <button
+            type="submit"
+            className="mt-3 flex h-14 w-full cursor-pointer items-center justify-between rounded-full border-2 border-[#161616] bg-[#d7ff54] py-1.5 pl-6 pr-1.5 text-[0.75rem] font-bold uppercase transition-[transform,box-shadow] duration-200 hover:-translate-x-1 hover:-translate-y-1 hover:shadow-[6px_6px_0_#161616] active:translate-x-0 active:translate-y-0 active:shadow-none"
+          >
             Enter the venue
+            <i className="grid size-10 place-items-center rounded-full bg-[#161616] text-white">
+              <Arrow className="w-5" />
+            </i>
           </button>
         </form>
       </main>
@@ -163,14 +179,22 @@ export default function ConcertPage() {
   }
 
   return (
-    <main className="relative min-h-dvh overflow-hidden bg-[#05030f] font-inter text-white">
-      {/* Stage lights */}
+    <main className="relative min-h-dvh overflow-hidden bg-[#161616] font-dm text-white">
+      {/* Liquid glow on the floor, like the landing hero */}
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-[55%] overflow-hidden opacity-50 [mask-image:linear-gradient(to_top,black_30%,transparent)]">
+        <div className="relative h-full isolate">
+          <LiquidField />
+        </div>
+      </div>
+      <div aria-hidden className="rv-grain" />
+
+      {/* Stage lights in the liquid palette */}
       <div aria-hidden className="pointer-events-none absolute inset-0">
         {[-30, -10, 10, 30].map((r, i) => (
           <motion.div
             key={r}
-            className="absolute left-[calc(50%-5rem)] top-0 h-[70vh] w-40 origin-top bg-[linear-gradient(to_bottom,rgba(94,242,255,0.35),transparent)] blur-md [clip-path:polygon(45%_0,55%_0,100%_100%,0_100%)]"
-            style={{ rotate: r, background: i % 2 ? 'linear-gradient(to bottom, rgba(255,79,216,0.35), transparent)' : undefined }}
+            className="absolute left-[calc(50%-5rem)] top-0 h-[70vh] w-40 origin-top blur-md [clip-path:polygon(45%_0,55%_0,100%_100%,0_100%)]"
+            style={{ rotate: r, background: `linear-gradient(to bottom, ${['rgba(154,236,230,0.4)', 'rgba(255,113,104,0.4)', 'rgba(198,173,255,0.4)', 'rgba(215,255,84,0.3)'][i]}, transparent)` }}
             animate={still ? undefined : { rotate: [r - 8, r + 8, r - 8] }}
             transition={{ duration: 4 + i, repeat: Infinity, ease: 'easeInOut' }}
           />
@@ -179,28 +203,34 @@ export default function ConcertPage() {
 
       {/* HUD */}
       <header className="relative z-10 flex items-center justify-between gap-2 px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-6">
-        <a href="/" className="font-display text-sm font-black">HOLOSTAGE</a>
-        <div className="flex items-center gap-2 rounded-full border border-white/10 bg-black/40 px-3 py-1.5 text-xs backdrop-blur">
-          <span className={`size-2 rounded-full ${status === 'live' ? 'animate-pulse bg-[#34d399]' : 'bg-[#facc15]'}`} />
-          <span className="font-display font-bold tabular-nums">{fans.length}</span> live
-          <span className="text-white/50">· 📱 {mobile} · 💻 {fans.length - mobile}</span>
+        <a href="/" className="flex items-center gap-2 font-blk text-sm tracking-[-0.06em]">
+          <WaveLogo invert />
+          <span className="hidden min-[380px]:inline">HOLOSTAGE</span>
+        </a>
+        <div className="flex items-center gap-2 rounded-full bg-[#d7ff54] px-3.5 py-1.5 text-[0.65rem] font-bold uppercase text-[#161616]">
+          <span className={`size-2 rounded-full ${status === 'live' ? 'animate-pulse bg-[#ff3b30] motion-reduce:animate-none' : 'bg-[#161616]/40'}`} />
+          <span className="font-cond text-base font-black italic leading-none tabular-nums">{fans.length}</span> live
+          <span className="text-black/55">· 📱 {mobile} · 💻 {fans.length - mobile}</span>
         </div>
       </header>
 
       {/* Stage + hologram */}
       <section className="relative z-10 mx-auto flex max-w-3xl flex-col items-center">
         <div className="relative w-[min(13rem,30dvh)] sm:w-64">
-          <div className="[filter:drop-shadow(0_0_14px_#5ef2ff)] [mask-image:repeating-linear-gradient(black_0_3px,rgba(0,0,0,0.45)_3px_5px)]">
+          <div className="[filter:drop-shadow(0_0_14px_#9aece6)] [mask-image:repeating-linear-gradient(black_0_3px,rgba(0,0,0,0.45)_3px_5px)]">
             <DotLottieReact src="/lottie/hologram-singer.json" loop autoplay={!still} className="aspect-[4/5] w-full" />
           </div>
         </div>
-        <div aria-hidden className="-mt-6 h-6 w-[80%] rounded-[50%] bg-[radial-gradient(ellipse,rgba(94,242,255,0.6),transparent_70%)]" />
-        <p className="mt-2 px-4 text-center text-[10px] uppercase tracking-[0.2em] text-white/50 sm:text-xs sm:tracking-[0.3em]">Now playing · NOVA-9 · “Static Hearts”</p>
+        <div aria-hidden className="-mt-6 h-6 w-[80%] rounded-[50%] bg-[radial-gradient(ellipse,rgba(154,236,230,0.6),transparent_70%)]" />
+        <p className="mt-3 text-[0.6rem] font-bold uppercase tracking-[0.16em] text-[#ff7168]">Now playing</p>
+        <p className="rv-head px-4 text-center text-[clamp(2rem,8vw,3.2rem)] italic leading-[0.85]">
+          NOVA-9 <span className="rv-outline [--rv-stroke:#f6f4ec]">“Static Hearts”</span>
+        </p>
       </section>
 
       {/* Crowd floor */}
       <section className="relative z-10 mx-auto mt-6 max-w-4xl px-2 pb-[calc(7rem+env(safe-area-inset-bottom))] [perspective:700px] sm:px-4">
-        <div className="rounded-t-[50%] border-t border-[#5ef2ff]/20 bg-[radial-gradient(ellipse_at_top,rgba(167,139,250,0.18),transparent_70%)] px-4 pt-8 [transform:rotateX(18deg)]">
+        <div className="rounded-t-[50%] border-t-2 border-[#d7ff54]/40 px-4 pt-8 [transform:rotateX(18deg)]">
           <motion.ul layout className="flex flex-wrap justify-center gap-x-4 gap-y-6">
             <AnimatePresence>
               {fans.map((f) => (
@@ -217,7 +247,9 @@ export default function ConcertPage() {
               ))}
             </AnimatePresence>
           </motion.ul>
-          {fans.length <= 1 && status === 'live' && <p className="pb-6 pt-2 text-center text-sm text-white/40">It’s just you so far. Scan the QR on another device to fill the venue.</p>}
+          {fans.length <= 1 && status === 'live' && (
+            <p className="pb-6 pt-3 text-center text-[0.7rem] font-bold uppercase tracking-[0.1em] text-white/50">It’s just you so far. Scan the code on another device to fill the room.</p>
+          )}
         </div>
       </section>
 
@@ -229,7 +261,7 @@ export default function ConcertPage() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: still ? 0 : 16 }}
             transition={{ duration: 0.25, ease: 'easeOut' }}
-            className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] left-3 right-3 z-30 overflow-hidden rounded-2xl border border-white/10 shadow-[0_20px_60px_rgba(0,0,0,0.6)] sm:left-4 sm:right-auto sm:w-[380px]"
+            className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] left-3 right-3 z-30 overflow-hidden rounded-2xl border-2 border-[#161616] shadow-[6px_6px_0_#d7ff54] sm:left-4 sm:right-auto sm:w-[380px]"
           >
             <iframe
               title="Tonight’s soundtrack on Spotify"
@@ -247,14 +279,14 @@ export default function ConcertPage() {
 
       {/* Bottom bar: reactions + QR */}
       <div className="fixed inset-x-0 bottom-0 z-20 flex items-end justify-center gap-3 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:justify-between sm:p-4">
-        <div className="flex gap-1 rounded-full border border-white/10 bg-black/60 p-1.5 backdrop-blur-md">
+        <div className="flex gap-1 rounded-full border-2 border-[#d7ff54] bg-[#161616]/85 p-1 backdrop-blur-md">
           <motion.button
             type="button"
             aria-label={music ? 'Hide soundtrack' : 'Play the soundtrack'}
             aria-pressed={music}
             whileTap={{ scale: 0.85 }}
             onClick={() => setMusic((m) => !m)}
-            className={`grid size-10 cursor-pointer place-items-center sm:size-11 rounded-full text-xl transition-colors ${music ? 'bg-[#1ed760] text-black' : 'text-[#1ed760] hover:bg-white/10'}`}
+            className={`grid size-10 cursor-pointer place-items-center rounded-full text-xl transition-colors sm:size-11 ${music ? 'bg-[#1ed760] text-black' : 'text-[#1ed760] hover:bg-white/10'}`}
           >
             ♫
           </motion.button>
@@ -271,11 +303,11 @@ export default function ConcertPage() {
             </motion.button>
           ))}
         </div>
-        <div className="hidden items-center gap-2 rounded-2xl border border-white/10 bg-black/60 p-2 backdrop-blur-md sm:flex">
-          <div className="rounded-lg bg-white p-1">
-            <QRCodeSVG value={concertUrl()} size={72} fgColor="#05030f" />
+        <div className="hidden -rotate-2 items-center gap-3 rounded-[22px] border-2 border-[#161616] bg-[#d7ff54] p-2 pr-4 text-[#161616] shadow-[6px_6px_0_rgba(0,0,0,0.5)] sm:flex">
+          <div className="rounded-xl bg-white p-1.5">
+            <QRCodeSVG value={concertUrl()} size={76} fgColor="#161616" />
           </div>
-          <p className="w-24 text-xs text-white/70">Scan to join the crowd</p>
+          <p className="w-24 font-cond text-xl font-black uppercase italic leading-[0.9]">Scan to join the crowd</p>
         </div>
       </div>
     </main>

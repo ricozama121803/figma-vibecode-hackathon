@@ -3,32 +3,16 @@ import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform } fr
 import HologramStage from './HologramStage'
 import EncoreVote from './EncoreVote'
 import ShowTickets from './ShowTickets'
-import HoloPass from './HoloPass'
 import Parallax from './Parallax'
 import RoomQR from './RoomQR'
+import { Arrow, WaveLogo } from '../ui/brand'
 import { SPOTIFY_URL } from '../lib/urls'
 import { features } from '../data/concert'
 
 // Liquid palette (from the Figma Make "Reverb" design), applied to HOLOSTAGE.
 const C = { ink: '#161616', aqua: '#9aece6', coral: '#ff7168', lilac: '#c6adff', olive: '#53663c', cream: '#efffdc', acid: '#d7ff54', paper: '#e8f2eb' }
 
-function Arrow({ className = 'w-4' }: { className?: string }) {
-  return (
-    <svg aria-hidden viewBox="0 0 24 24" fill="none" className={className}>
-      <path d="M5 12h13m-5-5 5 5-5 5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  )
-}
 
-function WaveLogo() {
-  return (
-    <span aria-hidden className="grid size-9 place-content-center gap-[3px] rounded-full bg-[#161616]">
-      {[5, 0, -5].map((r) => (
-        <i key={r} className="block h-0.5 w-[17px] rounded-full bg-[#e8f4ee]" style={{ transform: `rotate(${r}deg)` }} />
-      ))}
-    </span>
-  )
-}
 
 function FeatureIcon({ name }: { name: (typeof features)[number]['icon'] }) {
   const paths = {
@@ -46,7 +30,7 @@ function FeatureIcon({ name }: { name: (typeof features)[number]['icon'] }) {
 function SectionIndex({ n, label, dark = false }: { n: string; label: string; dark?: boolean }) {
   return (
     <div className={`flex justify-between border-t pt-3 text-[0.6rem] font-semibold uppercase tracking-[0.1em] ${dark ? 'border-white/20 text-white/50' : 'border-black/25 text-black/55'}`}>
-      <span>{n} / 05</span>
+      <span>{n} / 04</span>
       <span>{label}</span>
     </div>
   )
@@ -108,7 +92,7 @@ export default function Landing() {
           <nav className="hidden gap-7 text-[0.65rem] font-bold uppercase md:flex">
             {[
               ['Live venue', '/concert'],
-              ['Holo-pass', '#pass'],
+              ['Holo-pass', '/pass'],
               ['Encore vote', '#vote'],
               ['Shows', '#shows'],
             ].map(([l, h]) => (
@@ -145,7 +129,7 @@ export default function Landing() {
                   <Arrow className="w-5" />
                 </i>
               </a>
-              <a href="#pass" className="flex items-center rounded-full bg-[#d7ff54] px-5 py-3.5 text-[0.7rem] font-bold uppercase ring-[1.5px] ring-[#161616] transition-transform hover:-translate-y-0.5">
+              <a href="/pass" className="flex items-center rounded-full bg-[#d7ff54] px-5 py-3.5 text-[0.7rem] font-bold uppercase ring-[1.5px] ring-[#161616] transition-transform hover:-translate-y-0.5">
                 Claim a holo-pass
               </a>
               <a
@@ -253,15 +237,6 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* ── 04 Holo-pass (QR → Supabase) ── */}
-      <section className="relative overflow-hidden bg-[#161616] px-0 pb-10 pt-20 text-white">
-        <div className="px-5 md:px-[clamp(40px,7vw,110px)]">
-          <SectionIndex n="04" label="Scan in" dark />
-        </div>
-        <div aria-hidden className="pointer-events-none absolute -right-40 top-20 size-[34rem] rounded-full bg-[#ff7168]/25 blur-[110px]" />
-        <div aria-hidden className="pointer-events-none absolute -left-40 bottom-0 size-[30rem] rounded-full bg-[#9aece6]/20 blur-[110px]" />
-        <HoloPass />
-      </section>
 
       {/* ── 05 Shows ── */}
       <section id="shows" className="grid bg-[#c6adff] md:grid-cols-[0.8fr_1.2fr]">
@@ -275,7 +250,7 @@ export default function Landing() {
           </p>
         </div>
         <div className="px-5 py-20 md:px-[5vw]">
-          <p className="mb-5 text-[0.65rem] font-bold uppercase tracking-[0.16em]">05 / Upcoming in light</p>
+          <p className="mb-5 text-[0.65rem] font-bold uppercase tracking-[0.16em]">04 / Upcoming in light</p>
           <h2 className="rv-head text-[clamp(3.6rem,7vw,6.5rem)] leading-[0.82]">
             Your seat
             <br />

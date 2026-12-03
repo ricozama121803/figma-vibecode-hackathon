@@ -9,7 +9,7 @@ Prototype for a 2-person vibe-coding mini hackathon. **~45 minutes of build time
 
 ### Holo-pass (Supabase)
 
-- Flow: landing QR code (`src/landing/HoloPass.tsx`) → `/pass` (name + show, `src/pass/PassPage.tsx`) → `/p/:id` shareable poster (`src/pass/PosterPage.tsx`, Web Share API + PNG export via `html-to-image`).
+- Flow: landing "Claim a holo-pass" button → `/pass` (name + show, `src/pass/PassPage.tsx`) → `/p/:id` shareable poster (`src/pass/PosterPage.tsx`, Web Share API + PNG export via `html-to-image`).
 - Table `public.posters` (id, user_id, name, show_id, seat, created_at). RLS: public select; anyone can insert only `name`, `show_id`, `user_id` (seat/id/date are DB defaults). Realtime enabled for the live fan wall. SQL in `supabase/migrations/`.
 - Data access in `src/lib/posters.ts` (falls back to localStorage if no backend). Tries anonymous sign-in first, but works even though anonymous auth is currently disabled.
 - Every pass gets a **procedural hologram** generated in the browser from the poster id (`src/lib/hologram.ts`: palette, hair, outfit, mic hand, choreography, tempo, glitch timing, "your song" from the setlist, and the poster's liquid background). Same id → same poster. Hidden gallery: `/holograms`.
@@ -18,7 +18,7 @@ Prototype for a 2-person vibe-coding mini hackathon. **~45 minutes of build time
 
 ### Live virtual concert (`/concert`, AWS)
 
-- Every device that joins (via the QR on `/concert` or the landing "Join the live venue" button) appears as a character in the crowd; reactions broadcast to everyone. `src/concert/ConcertPage.tsx`.
+- The landing hero centerpiece is the room QR (`src/landing/RoomQR.tsx`, live count via a `device=spectator` connection that is excluded from the roster). Every device that joins (via a QR or the "Join the live venue" button) appears as a character in the crowd; reactions broadcast to everyone. `src/concert/ConcertPage.tsx`.
 - Backend: **AWS API Gateway WebSocket → Lambda (`holostage-concert-ws`) → DynamoDB (`holostage-concert-connections`)**, us-west-2. Code + deploy script: `infra/concert-ws/` (`./deploy.sh` re-deploys the Lambda). WSS URL is in `src/lib/urls.ts`.
 - Messages: client connects with `?name&seed&device`, sends `{type:'hello'}` → server broadcasts `{type:'roster', roster, you}`; `{type:'react', emoji}` → broadcast `{type:'react', from, emoji}`.
 
