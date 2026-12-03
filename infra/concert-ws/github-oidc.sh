@@ -13,7 +13,10 @@ REPO=${REPO:-$(gh repo view --json nameWithOwner -q .nameWithOwner)}
 ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
 ROLE=holostage-github-deploy
 PROVIDER=arn:aws:iam::$ACCOUNT:oidc-provider/token.actions.githubusercontent.com
-echo "Account $ACCOUNT (profile $AWS_PROFILE), repo $REPO"
+# GitHub's OIDC "sub" claim may use immutable ids (repo:owner@id/name@id); ask GitHub for the exact prefix.
+SUB_PREFIX=$(gh api repos/$REPO/actions/oidc/customization/sub -q '.sub_claim_prefix // empty' 2>/dev/null || true)
+SUB_PREFIX=${SUB_PREFIX:-repo:$REPO}
+echo "Account $ACCOUNT (profile $AWS_PROFILE), repo $REPO, sub $SUB_PREFIX:ref:refs/heads/main"
 
 if ! aws iam get-open-id-connect-provider --open-id-connect-provider-arn $PROVIDER >/dev/null 2>&1; then
   aws iam create-open-id-connect-provider --url https://token.actions.githubusercontent.com \
@@ -24,7 +27,7 @@ fi
 TRUST="{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Principal\":{\"Federated\":\"$PROVIDER\"},
   \"Action\":\"sts:AssumeRoleWithWebIdentity\",\"Condition\":{
     \"StringEquals\":{\"token.actions.githubusercontent.com:aud\":\"sts.amazonaws.com\",
-                     \"token.actions.githubusercontent.com:sub\":\"repo:$REPO:ref:refs/heads/main\"}}}]}"
+                     \"token.actions.githubusercontent.com:sub\":\"$SUB_PREFIX:ref:refs/heads/main\"}}}]}"
 if aws iam get-role --role-name $ROLE >/dev/null 2>&1; then
   aws iam update-assume-role-policy --role-name $ROLE --policy-document "$TRUST"
 else
