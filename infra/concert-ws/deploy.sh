@@ -3,7 +3,12 @@
 # Idempotent-ish: re-running updates the Lambda code. Prints the wss:// URL at the end.
 set -euo pipefail
 cd "$(dirname "$0")"
-REGION=${AWS_REGION:-$(aws configure get region)}
+# Deploys to your PERSONAL AWS account by default (profile "personal"). Your default profile is left alone.
+export AWS_PROFILE=${AWS_PROFILE:-personal}
+export AWS_REGION=${AWS_REGION:-$(aws configure get region || true)}
+export AWS_REGION=${AWS_REGION:-us-west-2}
+REGION=$AWS_REGION
+echo "Deploying with profile '$AWS_PROFILE' in $REGION"
 ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
 NAME=holostage-concert
 TABLE=$NAME-connections
@@ -56,5 +61,13 @@ if [ "$API_ID" = "None" ] || [ -z "$API_ID" ]; then
   aws lambda add-permission --function-name $FN --statement-id apigw-$API_ID --action lambda:InvokeFunction \
     --principal apigateway.amazonaws.com --source-arn "arn:aws:execute-api:$REGION:$ACCOUNT:$API_ID/*" >/dev/null
 fi
+
+echo "== Cost guards"
+# Throttle the WebSocket API so a runaway client can't run up a bill (fine for a demo crowd).
+aws apigatewayv2 update-stage --api-id $API_ID --stage-name prod \
+  --default-route-settings ThrottlingRateLimit=25,ThrottlingBurstLimit=50 >/dev/null
+# Keep logs for 3 days only.
+aws logs create-log-group --log-group-name /aws/lambda/$FN 2>/dev/null || true
+aws logs put-retention-policy --log-group-name /aws/lambda/$FN --retention-in-days 3
 
 echo "WSS_URL=wss://$API_ID.execute-api.$REGION.amazonaws.com/prod"
