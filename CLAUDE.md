@@ -16,6 +16,16 @@ Prototype for a 2-person vibe-coding mini hackathon. **~45 minutes of build time
 - Poster style: Wrapped-inspired liquid thermal gradient (mint/lavender/coral/olive + dark core), film grain (`.grain`), heavy italic type (`.wrapped-type`, Archivo). Original, no Spotify branding.
 - QR codes always point at the live URL (`src/lib/urls.ts`), so they work from phones even when demoing on localhost.
 
+### Live virtual concert (`/concert`, AWS)
+
+- Every device that joins (via the QR on `/concert` or the landing "Join the live venue" button) appears as a character in the crowd; reactions broadcast to everyone. `src/concert/ConcertPage.tsx`.
+- Backend: **AWS API Gateway WebSocket → Lambda (`holostage-concert-ws`) → DynamoDB (`holostage-concert-connections`)**, us-west-2. Code + deploy script: `infra/concert-ws/` (`./deploy.sh` re-deploys the Lambda). WSS URL is in `src/lib/urls.ts`.
+- Messages: client connects with `?name&seed&device`, sends `{type:'hello'}` → server broadcasts `{type:'roster', roster, you}`; `{type:'react', emoji}` → broadcast `{type:'react', from, emoji}`.
+
+### Landing parallax
+
+- `src/landing/Parallax.tsx` (Motion `useScroll`/`useTransform`) wraps features, the vote card, ticket tiles, and the QR; the hero text/stage/lights use page-scroll transforms in `Landing.tsx`. All disabled for reduced motion.
+
 ## Stack
 
 - Vite + React 19 + TypeScript
