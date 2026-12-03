@@ -67,4 +67,5 @@
 .rv-outline { -webkit-text-stroke:2px var(--rv-stroke, #161616); color:transparent !important; }
 @keyframes rv-drift { from { border-radius:46% 54% 65% 35% / 48% 42% 58% 52%; translate:-3% -2%; scale:1; } to { border-radius:62% 38% 36% 64% / 39% 61% 39% 61%; translate:4% 3%; scale:1.08; } }
 @keyframes rv-spin { to { transform:rotate(360deg); } }
+@keyframes rv-marquee { to { transform:translateX(-50%); } }
 @media (prefers-reduced-motion: reduce) { .rv-blob, .rv-record { animation:none; } }

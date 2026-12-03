@@ -10,7 +10,12 @@ export AWS_REGION=${AWS_REGION:-us-west-2}
 REGION=$AWS_REGION
 echo "Deploying with profile '$AWS_PROFILE' in $REGION"
 ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
-NAME=holostage-concert
+NAME=holostage-concert${STAGE:+-$STAGE}   # STAGE=dev ./deploy.sh -> separate holostage-concert-dev stack
+# Public Supabase URL + anon key (same values the frontend uses) so the Lambda can verify DJs.
+ENV_FILE=../../.env.local
+SB_URL=${SUPABASE_URL:-$(grep -E '^VITE_SUPABASE_URL=' $ENV_FILE 2>/dev/null | cut -d= -f2-)}
+SB_KEY=${SUPABASE_ANON_KEY:-$(grep -E '^VITE_SUPABASE_ANON_KEY=' $ENV_FILE 2>/dev/null | cut -d= -f2-)}
+[ -n "$SB_URL" ] && [ -n "$SB_KEY" ] || { echo "Missing Supabase URL/anon key (.env.local)"; exit 1; }
 TABLE=$NAME-connections
 ROLE=$NAME-lambda-role
 FN=$NAME-ws
@@ -40,9 +45,13 @@ echo "== Lambda"
 rm -f fn.zip && zip -q fn.zip index.mjs
 if aws lambda get-function --function-name $FN >/dev/null 2>&1; then
   aws lambda update-function-code --function-name $FN --zip-file fileb://fn.zip >/dev/null
+  aws lambda wait function-updated --function-name $FN
+  aws lambda update-function-configuration --function-name $FN \
+    --environment "Variables={TABLE=$TABLE,SUPABASE_URL=$SB_URL,SUPABASE_ANON_KEY=$SB_KEY}" >/dev/null
+  aws lambda wait function-updated --function-name $FN
 else
   aws lambda create-function --function-name $FN --runtime nodejs20.x --handler index.handler --role "$ROLE_ARN" \
-    --zip-file fileb://fn.zip --timeout 10 --memory-size 256 --environment "Variables={TABLE=$TABLE}" >/dev/null
+    --zip-file fileb://fn.zip --timeout 10 --memory-size 256 --environment "Variables={TABLE=$TABLE,SUPABASE_URL=$SB_URL,SUPABASE_ANON_KEY=$SB_KEY}" >/dev/null
   aws lambda wait function-active --function-name $FN
 fi
 FN_ARN=$(aws lambda get-function --function-name $FN --query Configuration.FunctionArn --output text)

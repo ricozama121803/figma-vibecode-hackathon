@@ -5,7 +5,7 @@ set -euo pipefail
 : "${AWS_PROFILE:?set AWS_PROFILE explicitly, e.g. AWS_PROFILE=personal ./teardown.sh}"
 export AWS_REGION=${AWS_REGION:-$(aws configure get region || true)}
 export AWS_REGION=${AWS_REGION:-us-west-2}
-NAME=holostage-concert
+NAME=holostage-concert${STAGE:+-$STAGE}
 echo "Deleting $NAME-* from account $(aws sts get-caller-identity --query Account --output text) ($AWS_PROFILE, $AWS_REGION)"
 API_ID=$(aws apigatewayv2 get-apis --query "Items[?Name=='$NAME'].ApiId | [0]" --output text)
 [ "$API_ID" != "None" ] && aws apigatewayv2 delete-api --api-id "$API_ID" && echo "  API $API_ID deleted"

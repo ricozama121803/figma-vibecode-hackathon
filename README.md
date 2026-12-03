@@ -4,10 +4,10 @@
 
 **Live holographic concerts you can scan into.**
 
-Point your phone at a QR code and you appear as a hologram fan in a shared virtual venue,<br/>
-dancing in front of a real-time 3D hologram singer, with the music synced to every device.
+A DJ creates a concert and puts its QR on the big screen. Everyone who scans in appears as a hologram fan<br/>
+in a shared virtual venue, in front of a real-time 3D hologram singer, hearing exactly what the DJ plays.
 
-[**Live site →**](https://figma-vibecode-hackathon.vercel.app) &nbsp;·&nbsp; [Concert room](https://figma-vibecode-hackathon.vercel.app/concert) &nbsp;·&nbsp; [Holo-pass](https://figma-vibecode-hackathon.vercel.app/pass)
+[**Live site →**](https://figma-vibecode-hackathon.vercel.app) &nbsp;·&nbsp; [Host a concert](https://figma-vibecode-hackathon.vercel.app/dj) &nbsp;·&nbsp; [Join with a code](https://figma-vibecode-hackathon.vercel.app/concert)
 
 Built in a 45-minute vibe-coding hackathon · Theme: *Holographic Concert*
 
@@ -19,11 +19,13 @@ Built in a 45-minute vibe-coding hackathon · Theme: *Holographic Concert*
 
 | | |
 |---|---|
-| 📱 **Scan-in concert room** | The landing page's hero is a live QR. Every device that scans it joins `/concert` as a glowing fan in the crowd; the room count updates in real time. |
-| 🧑‍🎤 **3D hologram singer** | A real-time three.js performer: a rigged body sampled into ~15k particles with a custom shader (scanlines, scan sweep, beat pulse, glitch tears), a projector beam, floor rings and rising dust. |
-| 🎛️ **Host-controlled music** | The desktop "venue screen" picks the song; every phone's Spotify player follows it. Phones can't change the song: the server rejects it. |
+| 🎧 **DJ accounts + concerts** | A DJ signs up (email + password) and creates concerts. Each gets a unique 6-character code and QR. |
+| 📡 **Live now** | The landing page lists every concert whose DJ is live (title, now playing, fan count), updated in real time. |
+| 📱 **Scan-in rooms** | Every phone that scans a concert's QR appears as a glowing fan in that room's crowd. Rooms are fully separate. |
+| 🎛️ **DJ booth** | Load any public Spotify playlist, album or artist link and pick tracks; every device's player follows. Only the concert's creator gets the booth: the server verifies their Supabase token. |
+| 📣 **DJ promos** | Spotlight a promo (headline, details, link, image) on every screen for 15s, or run promos as a ticker. |
+| 🧑‍🎤 **3D hologram singer** | A real-time three.js performer: ~15k surface-sampled particles with a custom shader, projector beam, floor rings and dust. |
 | 🔥 **Live reactions** | Fans tap emojis that float above their character on every screen. |
-| 🎟️ **Holo-pass posters** | Claim a pass and get a shareable poster with a one-of-a-kind procedural hologram and "your song", exportable as PNG. |
 | 🌊 **Liquid UI** | Thermal-gradient "liquid" visuals, film grain, heavy italic type, scroll parallax, all animated with Motion and reduced-motion aware. |
 
 ## 🏗️ Architecture
@@ -31,40 +33,43 @@ Built in a 45-minute vibe-coding hackathon · Theme: *Holographic Concert*
 ```mermaid
 flowchart LR
   subgraph Browser
-    L[Landing /] -- spectator --> WS
-    C[Concert room /concert] -- fan / host --> WS
-    P[Holo-pass /pass, /p/:id] --> SB
+    L[Landing /] -- lobby --> WS
+    C[Room /c/:code] -- fan / DJ token --> WS
+    D[DJ /dj] --> SB
     C -. iFrame API .-> SP[(Spotify embed)]
   end
   WS[API Gateway WebSocket] --> LMB[Lambda<br/>holostage-concert-ws]
-  LMB --> DDB[(DynamoDB<br/>connections + song state)]
-  SB[(Supabase<br/>posters + realtime)]
+  LMB --> DDB[(DynamoDB<br/>connections + room state)]
+  LMB -- verify DJ + concert --> SB[(Supabase<br/>auth + concerts)]
   V[Vercel] -. hosts .-> Browser
 ```
 
 - **Frontend:** Vite + React 19 + TypeScript, Tailwind CSS v4, Motion, three.js, deployed on **Vercel** (every push to `main` auto-deploys).
-- **Live room:** **AWS API Gateway WebSocket → Lambda → DynamoDB** (`infra/concert-ws/`). Rosters, reactions and the current song are broadcast to every connection.
-- **Holo-passes:** **Supabase** Postgres table `posters` with RLS and realtime (`supabase/migrations/`). Falls back to `localStorage` if no backend is configured.
+- **Live room:** **AWS API Gateway WebSocket → Lambda → DynamoDB** (`infra/concert-ws/`). Each room's roster, reactions, playlist, current track and promos are broadcast to that room only.
+- **Accounts + concerts:** **Supabase** Auth (email/password) and a `concerts` table with RLS: anyone can read, only the owner can create/rename/delete (`supabase/migrations/`).
 
 ### WebSocket protocol
 
-| Client sends | Server broadcasts |
+| Client sends | Server |
 |---|---|
-| connect `?name&seed&device` | — |
-| `{type:'hello'}` | `{type:'roster', roster, you, song}` |
-| `{type:'react', emoji}` | `{type:'react', from, emoji}` |
-| `{type:'song', index}` *(desktop host only)* | `{type:'song', index}` or `{type:'denied'}` to the sender |
+| connect `?room&name&seed&device[&token]` | 404 for unknown rooms; `host` role only if the token's user owns the concert |
+| `{type:'hello'}` | room gets `{type:'roster', roster, you, isHost, state}` |
+| `{type:'react', emoji}` | room gets `{type:'react', from, emoji}` |
+| `{type:'playlist', url}` *(DJ only)* | loads the Spotify link; room gets `{type:'state', state}` |
+| `{type:'song', index}` *(DJ only)* | room gets `{type:'state', state}` |
+| `{type:'ad', action, …}` *(DJ only)* | add / remove / show / ticker; room gets `{type:'state', state}` |
+| `{type:'lobby'}` | sender gets `{type:'lobby', rooms}`; landing connections get pushes on every change |
 
-`device=spectator` connections (the landing page counter) receive updates but never appear in the crowd.
+Non-DJ attempts at DJ messages get `{type:'denied'}`.
 
 ## 🗺️ Routes
 
 | Path | What it is |
 |---|---|
-| `/` | Landing page: live room QR, 3D stage, encore vote, tickets |
-| `/concert` | Live virtual venue (join with a name; the desktop screen is the host) |
-| `/pass` → `/p/:id` | Claim a holo-pass → your shareable poster |
-| `/holograms` | Hidden gallery of procedural holograms (shuffle) |
+| `/` | Landing page: live concerts, 3D stage, how it works |
+| `/dj` | DJ sign-up / sign-in, create and manage concerts |
+| `/c/:code` | A concert's live room (the creator gets the DJ booth) |
+| `/concert` | Join a concert by typing its code |
 | `/lab` | Hidden UI-style lab: one login screen in 16 styles |
 
 ## 🚀 Getting started
@@ -82,9 +87,8 @@ npm run dev                  # http://localhost:5173
 | `npm run preview` | Serve the production build |
 | `npm run lint` | Oxlint |
 
-**Env vars** (`.env.local` and Vercel project settings): `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`. Only the public anon key belongs in the frontend.
+**Env vars** (`.env.local` and Vercel project settings): `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`. Only the public anon key belongs in the frontend. Local-only: `VITE_CONCERT_WS_URL` (point at a dev backend, `STAGE=dev infra/concert-ws/deploy.sh`) and `VITE_PUBLIC_ORIGIN` (e.g. your LAN IP so phone QRs reach your dev server).
 
-> QR codes always point at the live URL (`src/lib/urls.ts`), so phones can scan them even while you demo on localhost.
 
 ## ☁️ Backend (AWS)
 
@@ -102,10 +106,10 @@ AWS_PROFILE=personal infra/concert-ws/teardown.sh  # delete everything
 
 ```
 src/
-  landing/     Landing page sections (hero QR, stage, vote, tickets, parallax)
-  concert/     Live room, three.js hologram, Spotify sync
-  pass/        Holo-pass form, poster, poster page, hologram gallery
-  lib/         Supabase client, posters data, procedural hologram, URLs
+  landing/     Landing page (live concerts, stage, parallax)
+  dj/          DJ account + concert dashboard
+  concert/     Room page, join-by-code, three.js hologram, Spotify sync
+  lib/         Supabase client, auth, concerts, palettes, URLs
   ui/          Shared brand bits (logo, arrow, liquid field)
   lab/         Hidden style lab
 infra/concert-ws/  Lambda source + deploy / budget / teardown scripts
@@ -114,10 +118,10 @@ supabase/migrations/  Database schema + RLS
 
 ## 🎤 Demo in 60 seconds
 
-1. Put the landing page on the projector. Ask everyone to **scan the QR**: watch the live count climb.
-2. Scroll to show the parallax and the **3D hologram**.
-3. Open **`/concert`** on the projector: every phone is now a fan in the crowd. Ask for reactions.
-4. Hit **♫**, then use **← →**: every phone's music switches; phones can't override it.
+1. On the laptop, sign in at **`/dj`**, create a concert and click the QR card for the full-screen code.
+2. Everyone scans: they appear in the crowd, and the concert shows up under **Live now** on the landing page.
+3. Open the 🎧 DJ booth, paste a Spotify playlist link, tap a track: every phone follows.
+4. Push a promo with **Spotlight**, and ask for reactions.
 
 ---
 

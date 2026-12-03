@@ -7,26 +7,21 @@ Prototype for a 2-person vibe-coding mini hackathon. **~45 minutes of build time
 - A futuristic live-music platform: hologram performers/singers, volumetric stage visuals, glowing light projections, immersive concert atmosphere, futuristic ticketing/event discovery, and fan interaction (reactions, live voting, setlist requests, virtual merch). Spectacle and energy, believable concert-tech, **not generic SaaS**.
 - Product: **HOLOSTAGE**. Landing page at `/` (`src/landing/`, mock data in `src/data/concert.ts`). Palette: near-black `#05030f`, cyan `#5ef2ff`, violet `#a78bfa`, magenta `#ff4fd8`, gold `#ffd36e`. Display font: Unbounded (`font-display`).
 
-### Holo-pass (Supabase)
+### DJ concerts (Supabase + AWS)
 
-- Flow: landing "Claim a holo-pass" button → `/pass` (name + show, `src/pass/PassPage.tsx`) → `/p/:id` shareable poster (`src/pass/PosterPage.tsx`, Web Share API + PNG export via `html-to-image`).
-- Table `public.posters` (id, user_id, name, show_id, seat, created_at). RLS: public select; anyone can insert only `name`, `show_id`, `user_id` (seat/id/date are DB defaults). Realtime enabled for the live fan wall. SQL in `supabase/migrations/`.
-- Data access in `src/lib/posters.ts` (falls back to localStorage if no backend). Tries anonymous sign-in first, but works even though anonymous auth is currently disabled.
-- Every pass gets a **procedural hologram** generated in the browser from the poster id (`src/lib/hologram.ts`: palette, hair, outfit, mic hand, choreography, tempo, glitch timing, "your song" from the setlist, and the poster's liquid background). Same id → same poster. Hidden gallery: `/holograms`.
-- Poster style: Wrapped-inspired liquid thermal gradient (mint/lavender/coral/olive + dark core), film grain (`.grain`), heavy italic type (`.wrapped-type`, Archivo). Original, no Spotify branding.
-- QR codes always point at the live URL (`src/lib/urls.ts`), so they work from phones even when demoing on localhost.
+- Flow: `/dj` (email/password sign-up via Supabase Auth, `src/dj/DjPage.tsx`) → create a concert (table `public.concerts`: id, code, host_id, title; unique 6-char code; RLS public read, owner-only write) → `/c/:code` room (`src/concert/RoomPage.tsx`). `/concert` = join by code. Data: `src/lib/concerts.ts`, `src/lib/auth.ts`.
+- Fake features (holo-pass, posters, encore vote, tickets, made-up artists) were removed on purpose. Don't add mock content back.
 
-### Live virtual concert (`/concert`, AWS)
+### Live rooms (AWS)
 
-- The landing hero centerpiece is the room QR (`src/landing/RoomQR.tsx`, live count via a `device=spectator` connection that is excluded from the roster). Every device that joins (via a QR or the "Join the live venue" button) appears as a character in the crowd; reactions broadcast to everyone. `src/concert/ConcertPage.tsx`.
-- Backend: **AWS API Gateway WebSocket → Lambda (`holostage-concert-ws`) → DynamoDB (`holostage-concert-connections`)**, us-west-2, on my personal AWS account (`personal` profile). Code + deploy script: `infra/concert-ws/` (`./deploy.sh` re-deploys the Lambda). WSS URL is in `src/lib/urls.ts`.
-- Messages: client connects with `?name&seed&device`, sends `{type:'hello'}` → server broadcasts `{type:'roster', roster, you}`; `{type:'react', emoji}` → broadcast `{type:'react', from, emoji}`.
-- Song control is host-only: `{type:'song', index}` is accepted only from `device=desktop` connections (the venue screen); phones get `{type:'denied'}`. Current song is stored in the table under id `__song` and included in roster messages. Every device gets a Spotify player (`src/concert/spotify.ts`, iFrame API) that follows the host's song; phones just can't change it.
-- The hologram singer is real-time three.js: `src/concert/Hologram3D.tsx` (rigged body parts as surface-sampled point clouds + custom shader, projector beam, rings, dust). Lazy-loaded on the landing stage and in `/concert`. The Lottie singer is still used on posters.
+- Backend: **API Gateway WebSocket → Lambda (`holostage-concert-ws`) → DynamoDB (`holostage-concert-connections`)**, us-west-2, on my personal AWS account (`personal` profile). Code + scripts: `infra/concert-ws/` (`./deploy.sh`; `STAGE=dev ./deploy.sh` for the dev stack). Lambda env gets the Supabase URL + anon key from `.env.local`.
+- Connect `?room&name&seed&device[&token]`. The Lambda checks the concert exists and marks a connection `host` only if the Supabase token's user is the concert's `host_id`, so DJs can't take over each other's rooms. Playlist/song/promo messages from non-hosts get `{type:'denied'}`. Room state (`__state#ROOM`): Spotify playlist (scraped from the public embed page), track index, promos, spotlight, ticker.
+- Landing `Live now` (`src/landing/LiveConcerts.tsx`) is a `room=MAIN&device=spectator` connection that receives `{type:'lobby', rooms}` pushes.
+- Every device gets a Spotify iFrame player (`src/concert/spotify.ts`) following the DJ's track; the bottom dock (player + reactions + QR) is measured so fixed UI never overlaps. Hologram singer: `src/concert/Hologram3D.tsx` (three.js).
 
 ### Landing parallax
 
-- `src/landing/Parallax.tsx` (Motion `useScroll`/`useTransform`) wraps features, the vote card, ticket tiles, and the QR; the hero text/stage/lights use page-scroll transforms in `Landing.tsx`. All disabled for reduced motion.
+- `src/landing/Parallax.tsx` (Motion `useScroll`/`useTransform`) wraps features and the how-it-works tiles; the hero text/stage/lights use page-scroll transforms in `Landing.tsx`. All disabled for reduced motion.
 
 ## Stack
 
