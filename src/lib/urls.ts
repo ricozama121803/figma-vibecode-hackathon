@@ -11,7 +11,7 @@ export const passUrl = () => `${publicOrigin()}/pass`
 export const concertUrl = () => `${publicOrigin()}/concert`
 
 /** AWS API Gateway WebSocket (Lambda + DynamoDB), deployed by infra/concert-ws/deploy.sh. Public endpoint. */
-export const CONCERT_WS_URL = 'wss://e6i786heh7.execute-api.us-west-2.amazonaws.com/prod'
+export const CONCERT_WS_URL = 'wss://a8xjoyx65c.execute-api.us-west-2.amazonaws.com/prod'
 
 /** Tonight's soundtrack on Spotify (artist page; the embed shows top tracks). */
 export const SPOTIFY_URL = 'https://open.spotify.com/artist/1Xyo4u8uXC1ZmMpatF05PJ'
