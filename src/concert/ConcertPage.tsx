@@ -1,13 +1,14 @@
 import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { QRCodeSVG } from 'qrcode.react'
-import { CONCERT_WS_URL, SPOTIFY_EMBED, concertUrl } from '../lib/urls'
+import { CONCERT_WS_URL, concertUrl } from '../lib/urls'
+import { TRACKS, loadSpotifyApi, useVenueSpotify } from './spotify'
 import { paletteFor, seedNumber } from '../lib/hologram'
-import { LIVE_SHOW_ID, reactions, shows } from '../data/concert'
+import { reactions } from '../data/concert'
 import { Arrow, LiquidField, WaveLogo } from '../ui/brand'
 
 const Hologram3D = lazy(() => import('./Hologram3D'))
-const SETLIST = (shows.find((s) => s.id === LIVE_SHOW_ID) ?? shows[0]).setlist
+const SETLIST = TRACKS.map((t) => t.title)
 
 type Fan = { id: string; name: string; seed: string; device: string; ts: number }
 type Burst = { key: number; from: string; emoji: string }
@@ -135,7 +136,10 @@ export default function ConcertPage() {
   const { fans, you, status, bursts, react, song, setSong } = useVenue(name)
   const isHost = !isMobile() // the desktop venue screen runs the show
   const mobile = fans.filter((f) => f.device === 'mobile').length
-  const [music, setMusic] = useState(false)
+  const [music, setMusic] = useState(true) // player panel visible (music keeps playing when hidden)
+  const [playerEl, setPlayerEl] = useState<HTMLDivElement | null>(null)
+  useEffect(() => void loadSpotifyApi(), []) // preload so playback can start right after the Enter tap
+  useVenueSpotify(playerEl, song, !!name)
 
   function join(e: FormEvent) {
     e.preventDefault()
@@ -285,36 +289,21 @@ export default function ConcertPage() {
         </div>
       </section>
 
-      {/* Soundtrack (Spotify embed), toggled by the ♫ button. */}
-      <AnimatePresence>
-        {isHost && music && (
-          <motion.div
-            initial={{ opacity: 0, y: still ? 0 : 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: still ? 0 : 16 }}
-            transition={{ duration: 0.25, ease: 'easeOut' }}
-            className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] left-3 right-3 z-30 overflow-hidden rounded-2xl border-2 border-[#161616] shadow-[6px_6px_0_#d7ff54] sm:left-4 sm:right-auto sm:w-[380px]"
-          >
-            <iframe
-              title="Tonight’s soundtrack on Spotify"
-              src={SPOTIFY_EMBED}
-              width="100%"
-              height="152"
-              style={{ height: window.innerWidth < 640 ? 80 : 152 }}
-              loading="lazy"
-              allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
-              className="block border-0"
-            />
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {/* Soundtrack: synced Spotify player on every device (the host picks the track). Hidden, not unmounted, so music keeps playing. */}
+      <motion.div
+        animate={{ opacity: music ? 1 : 0, y: music || still ? 0 : 16 }}
+        transition={{ duration: 0.25, ease: 'easeOut' }}
+        className={`fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] left-3 right-3 z-30 overflow-hidden rounded-2xl border-2 border-[#161616] bg-[#161616] shadow-[6px_6px_0_#d7ff54] sm:left-4 sm:right-auto sm:w-[380px] ${music ? '' : 'pointer-events-none'}`}
+      >
+        <div ref={setPlayerEl} className="h-20 [&_iframe]:block" />
+      </motion.div>
 
       {/* Bottom bar: reactions + QR */}
       <div className="fixed inset-x-0 bottom-0 z-20 flex items-end justify-center gap-3 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:justify-between sm:p-4">
         <div className="flex gap-1 rounded-full border-2 border-[#d7ff54] bg-[#161616]/85 p-1 backdrop-blur-md">
-          {isHost && (<motion.button
+          {(<motion.button
             type="button"
-            aria-label={music ? 'Hide soundtrack' : 'Play the soundtrack'}
+            aria-label={music ? 'Hide music player' : 'Show music player'}
             aria-pressed={music}
             whileTap={{ scale: 0.85 }}
             onClick={() => setMusic((m) => !m)}
