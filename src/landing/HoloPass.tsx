@@ -5,6 +5,7 @@ import { hasBackend } from '../lib/supabase'
 import { recentPosters, subscribePosters, type Poster } from '../lib/posters'
 import { shows } from '../data/concert'
 import { passUrl } from '../lib/urls'
+import Parallax from './Parallax'
 
 /** Landing section: scan the QR to claim a holo-pass. Shows a realtime wall of fans who just joined. */
 export default function HoloPass() {
@@ -27,7 +28,8 @@ export default function HoloPass() {
     <section id="pass" className="relative z-10 mx-auto max-w-6xl px-5 py-16 md:px-8">
       <div className="grid items-center gap-10 rounded-[32px] border border-white/10 bg-white/[0.03] p-6 backdrop-blur-md md:grid-cols-[auto_1fr] md:p-10">
         {/* QR */}
-        <div className="mx-auto">
+        <Parallax speed={-1.2} rotate={-3} className="mx-auto">
+        <div>
           <div className="relative rounded-3xl bg-[linear-gradient(135deg,#5ef2ff,#a78bfa,#ff4fd8)] p-[3px] shadow-[0_0_50px_rgba(167,139,250,0.35)]">
             <div className="rounded-[21px] bg-white p-4">
               <QRCodeSVG value={passUrl()} size={200} fgColor="#05030f" bgColor="#ffffff" level="M" />
@@ -48,6 +50,7 @@ export default function HoloPass() {
             </a>
           </p>
         </div>
+        </Parallax>
 
         {/* Copy + live wall */}
         <div>

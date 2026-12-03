@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform } from 'motion/react'
 import HologramStage from './HologramStage'
 import EncoreVote from './EncoreVote'
 import ShowTickets from './ShowTickets'
 import HoloPass from './HoloPass'
+import Parallax from './Parallax'
 import { features } from '../data/concert'
 
 const holoText = 'bg-[linear-gradient(100deg,#5ef2ff,#a78bfa_40%,#ff4fd8_70%,#ffd36e)] bg-clip-text text-transparent'
@@ -24,6 +25,13 @@ function FeatureIcon({ name }: { name: (typeof features)[number]['icon'] }) {
 /** Landing page for HOLOSTAGE, a holographic concert platform (theme: "Holographic Concert"). */
 export default function Landing() {
   const still = useReducedMotion() ?? false
+  // Hero parallax: text drifts up, the stage sinks and shrinks, lights move slowest.
+  const { scrollY } = useScroll()
+  const heroTextY = useTransform(scrollY, [0, 700], still ? [0, 0] : [0, -120])
+  const heroTextOpacity = useTransform(scrollY, [0, 500], still ? [1, 1] : [1, 0.2])
+  const stageY = useTransform(scrollY, [0, 700], still ? [0, 0] : [0, 160])
+  const stageScale = useTransform(scrollY, [0, 700], still ? [1, 1] : [1, 0.85])
+  const lightsY = useTransform(scrollY, [0, 3000], still ? [0, 0] : [0, 600])
   const [watching, setWatching] = useState(12481)
   const [toast, setToast] = useState<string | null>(null)
 
@@ -48,7 +56,7 @@ export default function Landing() {
   return (
     <div className="relative min-h-dvh overflow-x-hidden bg-[#05030f] font-inter text-white">
       {/* Ambient stage lights */}
-      <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
+      <motion.div aria-hidden style={{ y: lightsY }} className="pointer-events-none absolute inset-0 overflow-hidden">
         <motion.div
           className="absolute -left-40 -top-40 size-[36rem] rounded-full bg-[#5ef2ff]/15 blur-[120px]"
           animate={still ? undefined : { x: [0, 80, 0], y: [0, 40, 0] }}
@@ -60,7 +68,7 @@ export default function Landing() {
           transition={{ duration: 18, repeat: Infinity, ease: 'easeInOut' }}
         />
         <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.03)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.03)_1px,transparent_1px)] bg-[size:56px_56px] [mask-image:radial-gradient(ellipse_at_top,black_30%,transparent_75%)]" />
-      </div>
+      </motion.div>
 
       {/* Nav */}
       <header className="relative z-10 mx-auto flex max-w-6xl items-center justify-between px-5 py-5 md:px-8">
@@ -70,7 +78,7 @@ export default function Landing() {
         </a>
         <nav className="hidden items-center gap-7 text-sm text-white/60 md:flex">
           {['Shows', 'Live', 'Pass', 'Artists'].map((l) => (
-            <a key={l} href={`#${l.toLowerCase()}`} className="transition-colors hover:text-white">
+            <a key={l} href={l === 'Live' ? '/concert' : `#${l.toLowerCase()}`} className="transition-colors hover:text-white">
               {l}
             </a>
           ))}
@@ -82,7 +90,7 @@ export default function Landing() {
 
       {/* Hero */}
       <section className="relative z-10 mx-auto grid max-w-6xl items-center gap-6 px-5 pb-16 pt-6 md:grid-cols-[1.1fr_1fr] md:px-8 md:pt-12">
-        <div>
+        <motion.div style={{ y: heroTextY, opacity: heroTextOpacity }}>
           <motion.p {...rise(0)} className="inline-flex items-center gap-2 rounded-full border border-[#ff4fd8]/40 bg-[#ff4fd8]/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-[#ff8be6]">
             <span className="size-2 animate-pulse rounded-full bg-[#ff4fd8] motion-reduce:animate-none" />
             Live now · <span className="tabular-nums">{watching.toLocaleString()}</span> watching
@@ -103,10 +111,10 @@ export default function Landing() {
               Find a show
             </a>
             <a
-              href="#live"
+              href="/concert"
               className="rounded-full border border-white/15 bg-white/5 px-6 py-3.5 text-sm font-semibold backdrop-blur transition-colors hover:border-white/40"
             >
-              ▶ Watch the live stage
+              ▶ Join the live venue
             </a>
           </motion.div>
           <motion.dl {...rise(0.24)} className="mt-10 grid max-w-md grid-cols-3 gap-4 border-t border-white/10 pt-6">
@@ -122,10 +130,12 @@ export default function Landing() {
               </div>
             ))}
           </motion.dl>
-        </div>
+        </motion.div>
 
-        <motion.div {...rise(0.1)} id="live">
-          <HologramStage />
+        <motion.div style={{ y: stageY, scale: stageScale }}>
+          <motion.div {...rise(0.1)} id="live">
+            <HologramStage />
+          </motion.div>
         </motion.div>
       </section>
 
@@ -137,8 +147,9 @@ export default function Landing() {
             Not a stream. <span className={holoText}>A show you’re part of.</span>
           </h2>
           <ul className="mt-8 grid gap-5">
-            {features.map((f) => (
-              <li key={f.title} className="flex gap-4">
+            {features.map((f, i) => (
+              <Parallax key={f.title} speed={0.4 + i * 0.35}>
+              <li className="flex gap-4">
                 <span className="grid size-12 shrink-0 place-items-center rounded-2xl border border-white/10 bg-white/5 text-[#5ef2ff]">
                   <FeatureIcon name={f.icon} />
                 </span>
@@ -147,10 +158,13 @@ export default function Landing() {
                   <p className="mt-1 text-sm leading-relaxed text-white/60">{f.body}</p>
                 </div>
               </li>
+              </Parallax>
             ))}
           </ul>
         </div>
-        <EncoreVote />
+        <Parallax speed={1.3} rotate={1.5}>
+          <EncoreVote />
+        </Parallax>
       </section>
 
       <HoloPass />

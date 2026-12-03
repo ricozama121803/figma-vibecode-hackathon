@@ -1,0 +1,248 @@
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { QRCodeSVG } from 'qrcode.react'
+import { DotLottieReact } from '../lib/lottie'
+import { CONCERT_WS_URL, concertUrl } from '../lib/urls'
+import { paletteFor, seedNumber } from '../lib/hologram'
+import { reactions } from '../data/concert'
+
+type Fan = { id: string; name: string; seed: string; device: string; ts: number }
+type Burst = { key: number; from: string; emoji: string }
+
+const isMobile = () => /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)
+function mySeed() {
+  let s = localStorage.getItem('holostage:seed')
+  if (!s) {
+    s = crypto.randomUUID()
+    localStorage.setItem('holostage:seed', s)
+  }
+  return s
+}
+
+/** Live connection to the AWS WebSocket venue. Auto-reconnects. */
+function useVenue(name: string | null) {
+  const [fans, setFans] = useState<Fan[]>([])
+  const [you, setYou] = useState<string | null>(null)
+  const [status, setStatus] = useState<'connecting' | 'live' | 'offline'>('connecting')
+  const [bursts, setBursts] = useState<Burst[]>([])
+  const ws = useRef<WebSocket | null>(null)
+  const n = useRef(0)
+
+  useEffect(() => {
+    if (!name) return
+    let closed = false
+    let retry: ReturnType<typeof setTimeout>
+    const connect = () => {
+      setStatus('connecting')
+      const q = new URLSearchParams({ name, seed: mySeed(), device: isMobile() ? 'mobile' : 'desktop' })
+      const sock = new WebSocket(`${CONCERT_WS_URL}?${q}`)
+      ws.current = sock
+      sock.onopen = () => {
+        setStatus('live')
+        sock.send(JSON.stringify({ type: 'hello' }))
+      }
+      sock.onmessage = (e) => {
+        const msg = JSON.parse(e.data)
+        if (msg.type === 'roster') {
+          setFans(msg.roster)
+          setYou(msg.you)
+        } else if (msg.type === 'react') {
+          const key = n.current++
+          setBursts((b) => [...b.slice(-30), { key, from: msg.from, emoji: msg.emoji }])
+          setTimeout(() => setBursts((b) => b.filter((x) => x.key !== key)), 1800)
+        }
+      }
+      sock.onclose = () => {
+        if (closed) return
+        setStatus('offline')
+        retry = setTimeout(connect, 2000)
+      }
+    }
+    connect()
+    return () => {
+      closed = true
+      clearTimeout(retry)
+      ws.current?.close()
+    }
+  }, [name])
+
+  const react = (emoji: string) => ws.current?.readyState === 1 && ws.current.send(JSON.stringify({ type: 'react', emoji }))
+  return { fans, you, status, bursts, react }
+}
+
+/** A crowd member: a little hologram avatar tinted by their seed's palette. */
+function FanAvatar({ fan, isYou, bursts, still }: { fan: Fan; isYou: boolean; bursts: Burst[]; still: boolean }) {
+  const pal = paletteFor(fan.seed)
+  const h = seedNumber(fan.seed)
+  const delay = (h % 100) / 100
+  return (
+    <div className="relative flex flex-col items-center">
+      <AnimatePresence>
+        {bursts.map((b) => (
+          <motion.span
+            key={b.key}
+            className="pointer-events-none absolute -top-6 text-2xl"
+            initial={{ opacity: 0, y: 0, scale: 0.5 }}
+            animate={{ opacity: [0, 1, 1, 0], y: -60, scale: 1.2 }}
+            transition={{ duration: 1.6, ease: 'easeOut' }}
+          >
+            {b.emoji}
+          </motion.span>
+        ))}
+      </AnimatePresence>
+      <motion.svg
+        viewBox="0 0 40 64"
+        className="w-9 sm:w-11"
+        style={{ filter: `drop-shadow(0 0 6px ${pal.css})` }}
+        animate={still ? undefined : { y: [0, -6, 0] }}
+        transition={{ duration: 0.5 + (h % 3) * 0.1, repeat: Infinity, ease: 'easeInOut', delay }}
+      >
+        <defs>
+          <linearGradient id={`g-${fan.id}`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor={`rgb(${pal.top.map((c) => c * 255).join(',')})`} />
+            <stop offset="1" stopColor={`rgb(${pal.bottom.map((c) => c * 255).join(',')})`} />
+          </linearGradient>
+        </defs>
+        <g fill={`url(#g-${fan.id})`} opacity="0.9">
+          <circle cx="20" cy="12" r="9" />
+          <path d="M9 26 Q20 20 31 26 L34 62 L6 62 Z" />
+          {/* arms up (cheering) */}
+          <path d={h % 2 ? 'M9 28 L2 10 L6 9 L13 26 Z M31 28 L38 10 L34 9 L27 26 Z' : 'M9 28 L1 40 L4 42 L12 31 Z M31 28 L38 10 L34 9 L27 26 Z'} />
+        </g>
+      </motion.svg>
+      <span className={`mt-1 max-w-[5.5rem] truncate rounded-full px-2 py-0.5 text-[10px] font-semibold ${isYou ? 'bg-white text-black' : 'bg-white/10 text-white/80'}`}>
+        {isYou ? 'You' : fan.name}
+        <span className="ml-1 opacity-60">{fan.device === 'mobile' ? '📱' : '💻'}</span>
+      </span>
+    </div>
+  )
+}
+
+/** /concert: a shared virtual venue. Every device that joins adds a character to the crowd (AWS WebSocket). */
+export default function ConcertPage() {
+  const still = useReducedMotion() ?? false
+  const [name, setName] = useState<string | null>(null)
+  const [draft, setDraft] = useState(() => localStorage.getItem('holostage:name') ?? '')
+  const { fans, you, status, bursts, react } = useVenue(name)
+  const mobile = fans.filter((f) => f.device === 'mobile').length
+
+  function join(e: FormEvent) {
+    e.preventDefault()
+    const n = draft.trim().slice(0, 24)
+    if (!n) return
+    localStorage.setItem('holostage:name', n)
+    setName(n)
+  }
+
+  if (!name) {
+    return (
+      <main className="grid min-h-dvh place-items-center bg-[#05030f] px-5 font-inter text-white">
+        <form onSubmit={join} className="w-full max-w-sm text-center">
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#ff4fd8]">● Live venue</p>
+          <h1 className="mt-3 font-display text-4xl font-black leading-tight">
+            Enter the{' '}
+            <span className="bg-[linear-gradient(100deg,#5ef2ff,#a78bfa_45%,#ff4fd8)] bg-clip-text text-transparent">holo-concert</span>
+          </h1>
+          <p className="mt-3 text-white/60">Join from any device. You’ll appear in the crowd for everyone.</p>
+          <input
+            autoFocus
+            required
+            maxLength={24}
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            placeholder="Your name"
+            className="mt-8 h-14 w-full rounded-2xl border border-white/15 bg-white/5 px-4 text-center text-lg outline-none focus:border-[#5ef2ff]"
+          />
+          <button type="submit" className="mt-4 h-14 w-full cursor-pointer rounded-full bg-[linear-gradient(100deg,#5ef2ff,#a78bfa,#ff4fd8)] font-bold text-[#05030f] active:scale-[0.98]">
+            Enter the venue
+          </button>
+        </form>
+      </main>
+    )
+  }
+
+  return (
+    <main className="relative min-h-dvh overflow-hidden bg-[#05030f] font-inter text-white">
+      {/* Stage lights */}
+      <div aria-hidden className="pointer-events-none absolute inset-0">
+        {[-30, -10, 10, 30].map((r, i) => (
+          <motion.div
+            key={r}
+            className="absolute left-[calc(50%-5rem)] top-0 h-[70vh] w-40 origin-top bg-[linear-gradient(to_bottom,rgba(94,242,255,0.35),transparent)] blur-md [clip-path:polygon(45%_0,55%_0,100%_100%,0_100%)]"
+            style={{ rotate: r, background: i % 2 ? 'linear-gradient(to bottom, rgba(255,79,216,0.35), transparent)' : undefined }}
+            animate={still ? undefined : { rotate: [r - 8, r + 8, r - 8] }}
+            transition={{ duration: 4 + i, repeat: Infinity, ease: 'easeInOut' }}
+          />
+        ))}
+      </div>
+
+      {/* HUD */}
+      <header className="relative z-10 flex items-center justify-between px-4 py-3 sm:px-6">
+        <a href="/" className="font-display text-sm font-black">HOLOSTAGE</a>
+        <div className="flex items-center gap-2 rounded-full border border-white/10 bg-black/40 px-3 py-1.5 text-xs backdrop-blur">
+          <span className={`size-2 rounded-full ${status === 'live' ? 'animate-pulse bg-[#34d399]' : 'bg-[#facc15]'}`} />
+          <span className="font-display font-bold tabular-nums">{fans.length}</span> live
+          <span className="text-white/50">· 📱 {mobile} · 💻 {fans.length - mobile}</span>
+        </div>
+      </header>
+
+      {/* Stage + hologram */}
+      <section className="relative z-10 mx-auto flex max-w-3xl flex-col items-center">
+        <div className="relative w-52 sm:w-64">
+          <div className="[filter:drop-shadow(0_0_14px_#5ef2ff)] [mask-image:repeating-linear-gradient(black_0_3px,rgba(0,0,0,0.45)_3px_5px)]">
+            <DotLottieReact src="/lottie/hologram-singer.json" loop autoplay={!still} className="aspect-[4/5] w-full" />
+          </div>
+        </div>
+        <div aria-hidden className="-mt-6 h-6 w-[80%] rounded-[50%] bg-[radial-gradient(ellipse,rgba(94,242,255,0.6),transparent_70%)]" />
+        <p className="mt-2 text-xs uppercase tracking-[0.3em] text-white/50">Now playing · NOVA-9 · “Static Hearts”</p>
+      </section>
+
+      {/* Crowd floor */}
+      <section className="relative z-10 mx-auto mt-6 max-w-4xl px-4 pb-40 [perspective:700px]">
+        <div className="rounded-t-[50%] border-t border-[#5ef2ff]/20 bg-[radial-gradient(ellipse_at_top,rgba(167,139,250,0.18),transparent_70%)] px-4 pt-8 [transform:rotateX(18deg)]">
+          <motion.ul layout className="flex flex-wrap justify-center gap-x-4 gap-y-6">
+            <AnimatePresence>
+              {fans.map((f) => (
+                <motion.li
+                  key={f.id}
+                  layout={!still}
+                  initial={{ opacity: 0, scale: 0.3, y: 20 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.3 }}
+                  transition={{ type: 'spring', duration: 0.5, bounce: 0.35 }}
+                >
+                  <FanAvatar fan={f} isYou={f.id === you} bursts={bursts.filter((b) => b.from === f.id)} still={still} />
+                </motion.li>
+              ))}
+            </AnimatePresence>
+          </motion.ul>
+          {fans.length <= 1 && status === 'live' && <p className="pb-6 pt-2 text-center text-sm text-white/40">It’s just you so far. Scan the QR on another device to fill the venue.</p>}
+        </div>
+      </section>
+
+      {/* Bottom bar: reactions + QR */}
+      <div className="fixed inset-x-0 bottom-0 z-20 flex items-end justify-between gap-3 p-3 sm:p-4">
+        <div className="flex gap-1 rounded-full border border-white/10 bg-black/60 p-1.5 backdrop-blur-md">
+          {reactions.map((r) => (
+            <motion.button
+              key={r}
+              type="button"
+              aria-label={`Send ${r}`}
+              whileTap={{ scale: 0.8 }}
+              onClick={() => react(r)}
+              className="grid size-11 cursor-pointer place-items-center rounded-full text-xl hover:bg-white/10"
+            >
+              {r}
+            </motion.button>
+          ))}
+        </div>
+        <div className="hidden items-center gap-2 rounded-2xl border border-white/10 bg-black/60 p-2 backdrop-blur-md sm:flex">
+          <div className="rounded-lg bg-white p-1">
+            <QRCodeSVG value={concertUrl()} size={72} fgColor="#05030f" />
+          </div>
+          <p className="w-24 text-xs text-white/70">Scan to join the crowd</p>
+        </div>
+      </div>
+    </main>
+  )
+}

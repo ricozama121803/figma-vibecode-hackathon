@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { motion, useReducedMotion } from 'motion/react'
+import Parallax from './Parallax'
 import { shows } from '../data/concert'
 
 /** Upcoming shows as holographic tickets. "Get tickets" reserves a seat (mock). */
@@ -12,8 +13,8 @@ export default function ShowTickets({ onReserve }: { onReserve: (artist: string)
       {shows.map((s, i) => {
         const isReserved = reserved.has(s.id)
         return (
+          <Parallax key={s.id} speed={[0.4, 1.4, 0.8, 1.8][i % 4]} rotate={[-2, 2, -1.5, 1.5][i % 4]}>
           <motion.article
-            key={s.id}
             initial={{ opacity: 0, y: still ? 0 : 24 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, margin: '-60px' }}
@@ -71,6 +72,7 @@ export default function ShowTickets({ onReserve }: { onReserve: (artist: string)
               </div>
             </div>
           </motion.article>
+          </Parallax>
         )
       })}
     </div>

@@ -237,3 +237,9 @@ export function generateHologram(seed: string, setlist: string[] = ['Static Hear
     },
   }
 }
+
+/** Quick palette lookup for a seed (used for crowd avatars without generating a full Lottie). */
+export function paletteFor(seed: string) {
+  return PALETTES[hashSeed(seed) % PALETTES.length]
+}
+export const seedNumber = (seed: string) => hashSeed(seed)
