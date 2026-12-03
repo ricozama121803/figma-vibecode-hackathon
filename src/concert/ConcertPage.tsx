@@ -1,16 +1,18 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { QRCodeSVG } from 'qrcode.react'
-import { DotLottieReact } from '../lib/lottie'
 import { CONCERT_WS_URL, SPOTIFY_EMBED, concertUrl } from '../lib/urls'
 import { paletteFor, seedNumber } from '../lib/hologram'
-import { reactions } from '../data/concert'
+import { LIVE_SHOW_ID, reactions, shows } from '../data/concert'
 import { Arrow, LiquidField, WaveLogo } from '../ui/brand'
+
+const Hologram3D = lazy(() => import('./Hologram3D'))
+const SETLIST = (shows.find((s) => s.id === LIVE_SHOW_ID) ?? shows[0]).setlist
 
 type Fan = { id: string; name: string; seed: string; device: string; ts: number }
 type Burst = { key: number; from: string; emoji: string }
 
-const isMobile = () => /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)
+export const isMobile = () => /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)
 function mySeed() {
   let s = localStorage.getItem('holostage:seed')
   if (!s) {
@@ -26,6 +28,7 @@ function useVenue(name: string | null) {
   const [you, setYou] = useState<string | null>(null)
   const [status, setStatus] = useState<'connecting' | 'live' | 'offline'>('connecting')
   const [bursts, setBursts] = useState<Burst[]>([])
+  const [song, setSongState] = useState(0)
   const ws = useRef<WebSocket | null>(null)
   const n = useRef(0)
 
@@ -47,6 +50,9 @@ function useVenue(name: string | null) {
         if (msg.type === 'roster') {
           setFans(msg.roster)
           setYou(msg.you)
+          if (typeof msg.song === 'number') setSongState(msg.song)
+        } else if (msg.type === 'song') {
+          setSongState(msg.index)
         } else if (msg.type === 'react') {
           const key = n.current++
           setBursts((b) => [...b.slice(-30), { key, from: msg.from, emoji: msg.emoji }])
@@ -68,7 +74,9 @@ function useVenue(name: string | null) {
   }, [name])
 
   const react = (emoji: string) => ws.current?.readyState === 1 && ws.current.send(JSON.stringify({ type: 'react', emoji }))
-  return { fans, you, status, bursts, react }
+  // Host only: the server rejects this from phones (device !== 'desktop').
+  const setSong = (index: number) => ws.current?.readyState === 1 && ws.current.send(JSON.stringify({ type: 'song', index }))
+  return { fans, you, status, bursts, react, song, setSong }
 }
 
 /** A crowd member: a little hologram avatar tinted by their seed's palette. */
@@ -124,7 +132,8 @@ export default function ConcertPage() {
   const still = useReducedMotion() ?? false
   const [name, setName] = useState<string | null>(null)
   const [draft, setDraft] = useState(() => localStorage.getItem('holostage:name') ?? '')
-  const { fans, you, status, bursts, react } = useVenue(name)
+  const { fans, you, status, bursts, react, song, setSong } = useVenue(name)
+  const isHost = !isMobile() // the desktop venue screen runs the show
   const mobile = fans.filter((f) => f.device === 'mobile').length
   const [music, setMusic] = useState(false)
 
@@ -216,16 +225,39 @@ export default function ConcertPage() {
 
       {/* Stage + hologram */}
       <section className="relative z-10 mx-auto flex max-w-3xl flex-col items-center">
-        <div className="relative w-[min(13rem,30dvh)] sm:w-64">
-          <div className="[filter:drop-shadow(0_0_14px_#9aece6)] [mask-image:repeating-linear-gradient(black_0_3px,rgba(0,0,0,0.45)_3px_5px)]">
-            <DotLottieReact src="/lottie/hologram-singer.json" loop autoplay={!still} className="aspect-[4/5] w-full" />
-          </div>
+        <div className="relative w-[min(17rem,38dvh)] sm:w-80">
+          <Suspense fallback={<div className="aspect-[4/5] w-full" />}>
+            <Hologram3D still={still} className="aspect-[4/5] w-full [filter:drop-shadow(0_0_12px_rgba(154,236,230,0.6))]" />
+          </Suspense>
         </div>
-        <div aria-hidden className="-mt-6 h-6 w-[80%] rounded-[50%] bg-[radial-gradient(ellipse,rgba(154,236,230,0.6),transparent_70%)]" />
-        <p className="mt-3 text-[0.6rem] font-bold uppercase tracking-[0.16em] text-[#ff7168]">Now playing</p>
-        <p className="rv-head px-4 text-center text-[clamp(2rem,8vw,3.2rem)] italic leading-[0.85]">
-          NOVA-9 <span className="rv-outline [--rv-stroke:#f6f4ec]">“Static Hearts”</span>
+                <p className="mt-1 text-[0.6rem] font-bold uppercase tracking-[0.16em] text-[#ff7168]">
+          Now playing · {song + 1}/{SETLIST.length}
         </p>
+        <div className="flex items-center gap-3 px-4">
+          {isHost && (
+            <button type="button" aria-label="Previous song" onClick={() => setSong((song + SETLIST.length - 1) % SETLIST.length)} className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-full border-2 border-[#d7ff54] text-[#d7ff54] transition-colors hover:bg-[#d7ff54] hover:text-[#161616]">
+              <Arrow className="w-4 rotate-180" />
+            </button>
+          )}
+          <AnimatePresence mode="wait">
+            <motion.p
+              key={song}
+              initial={{ opacity: 0, y: still ? 0 : 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: still ? 0 : -10 }}
+              transition={{ duration: 0.2 }}
+              className="rv-head text-center text-[clamp(2rem,8vw,3.2rem)] italic leading-[0.85]"
+            >
+              NOVA-9 <span className="rv-outline [--rv-stroke:#f6f4ec]">“{SETLIST[song]}”</span>
+            </motion.p>
+          </AnimatePresence>
+          {isHost && (
+            <button type="button" aria-label="Next song" onClick={() => setSong((song + 1) % SETLIST.length)} className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-full border-2 border-[#d7ff54] text-[#d7ff54] transition-colors hover:bg-[#d7ff54] hover:text-[#161616]">
+              <Arrow className="w-4" />
+            </button>
+          )}
+        </div>
+        {!isHost && <p className="mt-2 text-[0.6rem] font-bold uppercase tracking-[0.12em] text-white/40">🔒 The venue screen controls the music</p>}
       </section>
 
       {/* Crowd floor */}
@@ -255,7 +287,7 @@ export default function ConcertPage() {
 
       {/* Soundtrack (Spotify embed), toggled by the ♫ button. */}
       <AnimatePresence>
-        {music && (
+        {isHost && music && (
           <motion.div
             initial={{ opacity: 0, y: still ? 0 : 16 }}
             animate={{ opacity: 1, y: 0 }}
@@ -280,7 +312,7 @@ export default function ConcertPage() {
       {/* Bottom bar: reactions + QR */}
       <div className="fixed inset-x-0 bottom-0 z-20 flex items-end justify-center gap-3 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:justify-between sm:p-4">
         <div className="flex gap-1 rounded-full border-2 border-[#d7ff54] bg-[#161616]/85 p-1 backdrop-blur-md">
-          <motion.button
+          {isHost && (<motion.button
             type="button"
             aria-label={music ? 'Hide soundtrack' : 'Play the soundtrack'}
             aria-pressed={music}
@@ -289,7 +321,7 @@ export default function ConcertPage() {
             className={`grid size-10 cursor-pointer place-items-center rounded-full text-xl transition-colors sm:size-11 ${music ? 'bg-[#1ed760] text-black' : 'text-[#1ed760] hover:bg-white/10'}`}
           >
             ♫
-          </motion.button>
+          </motion.button>)}
           {reactions.map((r) => (
             <motion.button
               key={r}

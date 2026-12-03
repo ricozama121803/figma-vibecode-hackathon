@@ -21,6 +21,8 @@ Prototype for a 2-person vibe-coding mini hackathon. **~45 minutes of build time
 - The landing hero centerpiece is the room QR (`src/landing/RoomQR.tsx`, live count via a `device=spectator` connection that is excluded from the roster). Every device that joins (via a QR or the "Join the live venue" button) appears as a character in the crowd; reactions broadcast to everyone. `src/concert/ConcertPage.tsx`.
 - Backend: **AWS API Gateway WebSocket → Lambda (`holostage-concert-ws`) → DynamoDB (`holostage-concert-connections`)**, us-west-2. Code + deploy script: `infra/concert-ws/` (`./deploy.sh` re-deploys the Lambda). WSS URL is in `src/lib/urls.ts`.
 - Messages: client connects with `?name&seed&device`, sends `{type:'hello'}` → server broadcasts `{type:'roster', roster, you}`; `{type:'react', emoji}` → broadcast `{type:'react', from, emoji}`.
+- Song control is host-only: `{type:'song', index}` is accepted only from `device=desktop` connections (the venue screen); phones get `{type:'denied'}`. Current song is stored in the table under id `__song` and included in roster messages. Phones also don't get the Spotify player.
+- The hologram singer is real-time three.js: `src/concert/Hologram3D.tsx` (rigged body parts as surface-sampled point clouds + custom shader, projector beam, rings, dust). Lazy-loaded on the landing stage and in `/concert`. The Lottie singer is still used on posters.
 
 ### Landing parallax
 

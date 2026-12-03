@@ -26,7 +26,7 @@ if ! aws iam get-role --role-name $ROLE >/dev/null 2>&1; then
   NEW_ROLE=1
 fi
 aws iam put-role-policy --role-name $ROLE --policy-name $NAME-access --policy-document "{\"Version\":\"2012-10-17\",\"Statement\":[
-  {\"Effect\":\"Allow\",\"Action\":[\"dynamodb:PutItem\",\"dynamodb:DeleteItem\",\"dynamodb:Scan\"],\"Resource\":\"arn:aws:dynamodb:$REGION:$ACCOUNT:table/$TABLE\"},
+  {\"Effect\":\"Allow\",\"Action\":[\"dynamodb:PutItem\",\"dynamodb:DeleteItem\",\"dynamodb:GetItem\",\"dynamodb:Scan\"],\"Resource\":\"arn:aws:dynamodb:$REGION:$ACCOUNT:table/$TABLE\"},
   {\"Effect\":\"Allow\",\"Action\":\"execute-api:ManageConnections\",\"Resource\":\"arn:aws:execute-api:$REGION:$ACCOUNT:*/*\"}]}"
 ROLE_ARN=$(aws iam get-role --role-name $ROLE --query Role.Arn --output text)
 [ "${NEW_ROLE:-}" = 1 ] && { echo "   waiting for IAM propagation"; sleep 12; }
