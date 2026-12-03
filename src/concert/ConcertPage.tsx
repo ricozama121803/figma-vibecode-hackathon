@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { QRCodeSVG } from 'qrcode.react'
 import { DotLottieReact } from '../lib/lottie'
-import { CONCERT_WS_URL, concertUrl } from '../lib/urls'
+import { CONCERT_WS_URL, SPOTIFY_EMBED, concertUrl } from '../lib/urls'
 import { paletteFor, seedNumber } from '../lib/hologram'
 import { reactions } from '../data/concert'
 
@@ -125,6 +125,7 @@ export default function ConcertPage() {
   const [draft, setDraft] = useState(() => localStorage.getItem('holostage:name') ?? '')
   const { fans, you, status, bursts, react } = useVenue(name)
   const mobile = fans.filter((f) => f.device === 'mobile').length
+  const [music, setMusic] = useState(false)
 
   function join(e: FormEvent) {
     e.preventDefault()
@@ -220,9 +221,42 @@ export default function ConcertPage() {
         </div>
       </section>
 
+      {/* Soundtrack (Spotify embed), toggled by the ♫ button. */}
+      <AnimatePresence>
+        {music && (
+          <motion.div
+            initial={{ opacity: 0, y: still ? 0 : 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: still ? 0 : 16 }}
+            transition={{ duration: 0.25, ease: 'easeOut' }}
+            className="fixed bottom-20 left-3 right-3 z-30 overflow-hidden rounded-2xl border border-white/10 shadow-[0_20px_60px_rgba(0,0,0,0.6)] sm:left-4 sm:right-auto sm:w-[380px]"
+          >
+            <iframe
+              title="Tonight’s soundtrack on Spotify"
+              src={SPOTIFY_EMBED}
+              width="100%"
+              height="152"
+              loading="lazy"
+              allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+              className="block border-0"
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* Bottom bar: reactions + QR */}
       <div className="fixed inset-x-0 bottom-0 z-20 flex items-end justify-between gap-3 p-3 sm:p-4">
         <div className="flex gap-1 rounded-full border border-white/10 bg-black/60 p-1.5 backdrop-blur-md">
+          <motion.button
+            type="button"
+            aria-label={music ? 'Hide soundtrack' : 'Play the soundtrack'}
+            aria-pressed={music}
+            whileTap={{ scale: 0.85 }}
+            onClick={() => setMusic((m) => !m)}
+            className={`grid size-11 cursor-pointer place-items-center rounded-full text-xl transition-colors ${music ? 'bg-[#1ed760] text-black' : 'text-[#1ed760] hover:bg-white/10'}`}
+          >
+            ♫
+          </motion.button>
           {reactions.map((r) => (
             <motion.button
               key={r}

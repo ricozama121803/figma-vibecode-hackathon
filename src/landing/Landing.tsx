@@ -6,6 +6,7 @@ import ShowTickets from './ShowTickets'
 import HoloPass from './HoloPass'
 import Parallax from './Parallax'
 import RoomQR from './RoomQR'
+import { SPOTIFY_URL } from '../lib/urls'
 import { features } from '../data/concert'
 
 // Liquid palette (from the Figma Make "Reverb" design), applied to HOLOSTAGE.
@@ -146,6 +147,14 @@ export default function Landing() {
               </a>
               <a href="#pass" className="flex items-center rounded-full bg-[#d7ff54] px-5 text-[0.7rem] font-bold uppercase ring-[1.5px] ring-[#161616] transition-transform hover:-translate-y-0.5">
                 Claim a holo-pass
+              </a>
+              <a
+                href={SPOTIFY_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-2 rounded-full bg-[#161616] px-5 py-3.5 text-[0.7rem] font-bold uppercase text-white transition-transform hover:-translate-y-0.5"
+              >
+                <span aria-hidden className="text-[#1ed760]">♫</span> Listen on Spotify <span aria-hidden>↗</span>
               </a>
             </div>
           </motion.div>
