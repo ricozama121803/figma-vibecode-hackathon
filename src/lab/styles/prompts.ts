@@ -33,6 +33,8 @@ export const PROMPTS = {
     'Design using a clean, modern Cyberpunk aesthetic, distinct from vintage Retro Futurism. Use dark surfaces with restrained neon blue, pink, purple or jewel-tone accents. Use geometric grids, futuristic typography, layered information and selective holographic or glowing effects. Use dystopian urban imagery only where relevant. Reserve glitch effects for decoration and keep text and controls clear.',
   flat:
     'Design using Flat Design. Use simple two-dimensional shapes, solid colors, clean sans-serif typography and ample whitespace. Establish hierarchy through size, weight and color. Use recognizable geometric icons, square or rounded solid-color buttons, and minimal illustrations. Avoid realistic textures, heavy shadows and unnecessary depth. Aim for scalable, clear interfaces.',
+  sunset:
+    'Design using an original neon-sunset crime-drama poster aesthetic, inspired by modern open-world game marketing set in a Miami-like city. Use a vivid sunset gradient (deep purple, magenta, hot pink, orange, gold), heavy condensed uppercase display type with gradient fills and hard drop shadows, a playful script accent, tilted polaroid/postcard collages, palm-tree and skyline silhouettes, and glowing pink accents on dark translucent panels. Make the primary action loud and fun. Use only original artwork (no game logos, characters or screenshots) and keep text readable over the gradients.',
 } as const
 
 export type StyleId = keyof typeof PROMPTS

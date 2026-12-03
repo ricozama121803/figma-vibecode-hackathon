@@ -2,6 +2,11 @@
 
 Prototype for a 2-person vibe-coding mini hackathon. **~45 minutes of build time** (5:25–6:10 PM), then a quick live demo. Judged on: **Best UI/UX**, **Most Technical**, **Closest to Theme**.
 
+## Tonight's theme: "Holographic Concert"
+
+- A futuristic live-music platform: hologram performers/singers, volumetric stage visuals, glowing light projections, immersive concert atmosphere, futuristic ticketing/event discovery, and fan interaction (reactions, live voting, setlist requests, virtual merch). Spectacle and energy, believable concert-tech, **not generic SaaS**.
+- Product: **HOLOSTAGE**. Landing page at `/` (`src/landing/`, mock data in `src/data/concert.ts`). Palette: near-black `#05030f`, cyan `#5ef2ff`, violet `#a78bfa`, magenta `#ff4fd8`, gold `#ffd36e`. Display font: Unbounded (`font-display`).
+
 ## Stack
 
 - Vite + React 19 + TypeScript
@@ -31,8 +36,8 @@ Prototype for a 2-person vibe-coding mini hackathon. **~45 minutes of build time
 
 ## Hidden style lab (`/lab`)
 
-- `/lab` (not linked anywhere) shows the same login screen in 15 UI styles from our UI/UX playbook, with a switcher bar and a "Copy prompt" button. Code: `src/lab/` (lazy-loaded; style prompts in `src/lab/styles/prompts.ts`).
-- It's a reference for picking and prompting a style. Don't import from `src/lab/` into the real app; build the real app from `src/Home.tsx` / `src/App.tsx`.
+- `/lab` (not linked anywhere) shows the same login screen in 16 UI styles from our UI/UX playbook, with a switcher bar and a "Copy prompt" button. Code: `src/lab/` (lazy-loaded; style prompts in `src/lab/styles/prompts.ts`).
+- It's a reference for picking and prompting a style. Don't import from `src/lab/` into the real app; build the real app from `src/landing/` / `src/App.tsx`. (`/rocket` is another hidden page: the Lottie demo.)
 - To add a style: create `src/lab/styles/<Name>.tsx` using `useLoginForm()` from `./shared`, add its prompt, register it in `src/lab/styles/index.ts`.
 
 ## Commands

@@ -1,16 +1,14 @@
 import { lazy, Suspense } from 'react'
-import Home from './Home'
+import Landing from './landing/Landing'
 
-// Hidden UI style lab at /lab (not linked anywhere). Lazy-loaded so it doesn't weigh down the main app.
-const StyleLab = lazy(() => import('./lab/StyleLab'))
+// Hidden pages (not linked anywhere), lazy-loaded so they don't weigh down the main app.
+const StyleLab = lazy(() => import('./lab/StyleLab')) // /lab: UI style lab
+const Rocket = lazy(() => import('./Rocket')) // /rocket: Lottie demo
 
 export default function App() {
-  if (window.location.pathname.replace(/\/$/, '') === '/lab') {
-    return (
-      <Suspense fallback={null}>
-        <StyleLab />
-      </Suspense>
-    )
+  const path = window.location.pathname.replace(/\/$/, '')
+  if (path === '/lab' || path === '/rocket') {
+    return <Suspense fallback={null}>{path === '/lab' ? <StyleLab /> : <Rocket />}</Suspense>
   }
-  return <Home />
+  return <Landing />
 }

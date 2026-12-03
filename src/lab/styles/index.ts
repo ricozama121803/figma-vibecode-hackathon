@@ -15,6 +15,7 @@ import NeumorphStyle from './Neumorph'
 import RetroFutureStyle from './RetroFuture'
 import CyberpunkStyle from './Cyberpunk'
 import FlatStyle from './Flat'
+import ViceSunsetStyle from './ViceSunset'
 
 export type StyleEntry = {
   id: StyleId
@@ -52,4 +53,5 @@ export const styles: StyleEntry[] = [
   entry('retro', '13', 'Retro Futurism', 'Futuristic', RetroFutureStyle),
   entry('cyberpunk', '14', 'Cyberpunk', 'Futuristic', CyberpunkStyle),
   entry('flat', '15', 'Flat', 'Polished SaaS', FlatStyle),
+  entry('sunset', '16', 'Neon Sunset', 'Game vibe (GTA VI-inspired)', ViceSunsetStyle),
 ]
