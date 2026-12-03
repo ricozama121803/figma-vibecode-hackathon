@@ -1,13 +1,13 @@
 import { useState, type FormEvent } from 'react'
 import { motion, useReducedMotion } from 'motion/react'
-import { shows } from '../data/concert'
+import { LIVE_SHOW_ID, shows } from '../data/concert'
 import { createPoster, myPosterId } from '../lib/posters'
 
 /** /pass: where the QR code lands. Pick a name + show, get your poster. */
 export default function PassPage() {
   const still = useReducedMotion() ?? false
   const [name, setName] = useState('')
-  const [showId, setShowId] = useState(shows[0].id)
+  const [showId, setShowId] = useState(LIVE_SHOW_ID)
   const [status, setStatus] = useState<'idle' | 'saving' | 'error'>('idle')
   const existing = myPosterId()
 
@@ -17,6 +17,7 @@ export default function PassPage() {
     setStatus('saving')
     try {
       const poster = await createPoster(name, showId)
+      localStorage.setItem('holostage:name', name.trim().slice(0, 24))
       window.location.assign(`/p/${poster.id}`)
     } catch {
       setStatus('error')
@@ -68,14 +69,16 @@ export default function PassPage() {
 
           <fieldset className="grid gap-2">
             <legend className="mb-2 text-sm font-semibold">Pick your show</legend>
-            {shows.map((s) => (
+            {shows.map((s) => {
+              const soldOut = s.id !== LIVE_SHOW_ID
+              return (
               <label
                 key={s.id}
-                className={`flex cursor-pointer items-center gap-3 rounded-2xl border p-3 transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-[#5ef2ff] ${
-                  showId === s.id ? 'border-[#5ef2ff] bg-white/[0.07]' : 'border-white/10 hover:border-white/25'
+                className={`flex items-center gap-3 rounded-2xl border p-3 transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-[#5ef2ff] ${
+                  soldOut ? 'cursor-not-allowed border-white/5 opacity-40' : showId === s.id ? 'cursor-pointer border-[#5ef2ff] bg-white/[0.07]' : 'cursor-pointer border-white/10 hover:border-white/25'
                 }`}
               >
-                <input type="radio" name="show" value={s.id} checked={showId === s.id} onChange={() => setShowId(s.id)} className="sr-only" />
+                <input type="radio" name="show" value={s.id} disabled={soldOut} checked={showId === s.id} onChange={() => setShowId(s.id)} className="sr-only" />
                 <span className={`size-10 shrink-0 rounded-xl bg-gradient-to-br ${s.hue}`} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-semibold">{s.artist}</span>
@@ -83,9 +86,14 @@ export default function PassPage() {
                     {s.date} · {s.city}
                   </span>
                 </span>
-                <span className={`size-5 rounded-full border-2 ${showId === s.id ? 'border-[#5ef2ff] bg-[#5ef2ff] shadow-[inset_0_0_0_3px_#05030f]' : 'border-white/30'}`} />
+                {soldOut ? (
+                  <span className="rounded-full bg-white/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white/70">Sold out</span>
+                ) : (
+                  <span className={`size-5 rounded-full border-2 ${showId === s.id ? 'border-[#5ef2ff] bg-[#5ef2ff] shadow-[inset_0_0_0_3px_#05030f]' : 'border-white/30'}`} />
+                )}
               </label>
-            ))}
+              )
+            })}
           </fieldset>
 
           <button

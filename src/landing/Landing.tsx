@@ -53,12 +53,10 @@ function SectionIndex({ n, label, dark = false }: { n: string; label: string; da
 /** Landing page for HOLOSTAGE, a holographic concert platform (theme: "Holographic Concert"). */
 export default function Landing() {
   const still = useReducedMotion() ?? false
-  // Hero parallax: headline drifts up, stamp spins/sinks, liquid moves slowest.
+  // Hero parallax: headline drifts up, liquid moves slowest.
   const { scrollY } = useScroll()
   const heroTextY = useTransform(scrollY, [0, 700], still ? [0, 0] : [0, -140])
   const heroTextOpacity = useTransform(scrollY, [0, 600], still ? [1, 1] : [1, 0.15])
-  const stampY = useTransform(scrollY, [0, 700], still ? [0, 0] : [0, 200])
-  const stampRotate = useTransform(scrollY, [0, 700], still ? [10, 10] : [10, 120])
   const liquidY = useTransform(scrollY, [0, 900], still ? [0, 0] : [0, 260])
   const [watching, setWatching] = useState(12481)
   const [toast, setToast] = useState<string | null>(null)
@@ -150,15 +148,6 @@ export default function Landing() {
           </motion.div>
         </motion.div>
 
-        <motion.div
-          aria-hidden
-          style={{ y: stampY, rotate: stampRotate }}
-          className="absolute bottom-[12%] right-[5%] z-[3] hidden size-[130px] place-content-center rounded-full border-2 border-[#161616] text-center after:absolute after:inset-[7px] after:rounded-full after:border after:border-[#161616] md:grid"
-        >
-          <span className="text-[0.5rem] font-bold tracking-[0.16em]">LIVE</span>
-          <strong className="font-cond text-[3.4rem] font-black leading-[0.9]">4.9★</strong>
-          <small className="text-[0.5rem] font-bold tracking-[0.16em]">FAN RATING</small>
-        </motion.div>
 
         <a href="#live" className="absolute bottom-6 left-5 z-[4] flex items-center gap-2.5 text-[0.6rem] font-bold uppercase tracking-[0.1em] md:left-[4vw]">
           Scroll to tune in <span className="text-base">↓</span>
@@ -241,9 +230,6 @@ export default function Landing() {
                 <span className="text-[0.6rem] font-bold">0{i + 1}</span>
                 <strong className="font-cond text-[clamp(4.6rem,11vw,7.5rem)] font-black italic leading-[0.7] tracking-[-0.06em] tabular-nums">{s.n}</strong>
                 <p className="text-[0.68rem] font-bold uppercase tracking-[0.08em]">{s.l}</p>
-                <i aria-hidden className="absolute bottom-4 right-5 text-xl transition-transform group-hover:-translate-y-1 group-hover:translate-x-1">
-                  ↗
-                </i>
               </article>
             </Parallax>
           ))}

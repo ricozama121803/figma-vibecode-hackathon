@@ -113,6 +113,12 @@ export default function PosterPage({ id }: { id: string }) {
             <div className="mt-6 grid w-full gap-3">
               {isMine ? (
                 <>
+                  <a
+                    href="/concert"
+                    className="grid h-14 place-items-center rounded-full bg-[#d7ff54] text-base font-bold text-[#161616] shadow-[0_0_30px_rgba(215,255,84,0.35)] transition-transform active:scale-[0.98]"
+                  >
+                    Join the concert room →
+                  </a>
                   <button
                     type="button"
                     onClick={share}

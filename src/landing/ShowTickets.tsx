@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { motion, useReducedMotion } from 'motion/react'
 import Parallax from './Parallax'
-import { shows } from '../data/concert'
+import { LIVE_SHOW_ID, shows } from '../data/concert'
 
 /** Upcoming shows as holographic tickets. "Get tickets" reserves a seat (mock). */
 export default function ShowTickets({ onReserve }: { onReserve: (artist: string) => void }) {
@@ -12,6 +12,8 @@ export default function ShowTickets({ onReserve }: { onReserve: (artist: string)
     <div className="grid gap-5 sm:grid-cols-2">
       {shows.map((s, i) => {
         const isReserved = reserved.has(s.id)
+        const soldOut = s.id !== LIVE_SHOW_ID
+        const pct = soldOut ? 100 : s.soldPct
         return (
           <Parallax key={s.id} speed={[0.4, 1.4, 0.8, 1.8][i % 4]} rotate={[-2, 2, -1.5, 1.5][i % 4]}>
           <motion.article
@@ -20,7 +22,7 @@ export default function ShowTickets({ onReserve }: { onReserve: (artist: string)
             viewport={{ once: true, margin: '-60px' }}
             transition={{ duration: 0.4, ease: 'easeOut', delay: i * 0.06 }}
             whileHover={still ? undefined : { y: -6 }}
-            className={`group rounded-3xl bg-gradient-to-br p-px ${s.hue}`}
+            className={`group rounded-3xl bg-gradient-to-br p-px ${s.hue} ${soldOut ? 'opacity-60 grayscale-[0.5]' : ''}`}
           >
             <div className="flex h-full flex-col overflow-hidden rounded-[23px] bg-[#0a0718]">
               {/* Poster */}
@@ -44,30 +46,40 @@ export default function ShowTickets({ onReserve }: { onReserve: (artist: string)
 
                 <div className="mt-4">
                   <div className="flex justify-between text-[11px] text-white/50">
-                    <span>{s.soldPct}% sold</span>
-                    {s.soldPct > 85 && <span className="text-[#ff4fd8]">Almost gone</span>}
+                    <span>{pct}% sold</span>
+                    {pct > 85 && <span className="text-[#ff4fd8]">{soldOut ? 'Sold out' : 'Last seats'}</span>}
                   </div>
                   <div className="mt-1 h-1 overflow-hidden rounded-full bg-white/10">
-                    <div className={`h-full origin-left bg-gradient-to-r ${s.hue}`} style={{ transform: `scaleX(${s.soldPct / 100})` }} />
+                    <div className={`h-full origin-left bg-gradient-to-r ${s.hue}`} style={{ transform: `scaleX(${pct / 100})` }} />
                   </div>
                 </div>
 
                 <div className="mt-auto flex items-center justify-between pt-5">
                   <span className="font-display text-xl font-bold">${s.price}</span>
-                  <motion.button
-                    type="button"
-                    whileTap={{ scale: 0.95 }}
-                    onClick={() => {
-                      if (isReserved) return
-                      setReserved((r) => new Set(r).add(s.id))
-                      onReserve(s.artist)
-                    }}
-                    className={`cursor-pointer rounded-full px-4 py-2 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5ef2ff] ${
-                      isReserved ? 'bg-[#34d399]/15 text-[#34d399]' : 'bg-white text-[#0a0718] hover:bg-[#5ef2ff]'
-                    }`}
-                  >
-                    {isReserved ? 'Reserved ✓' : 'Get tickets'}
-                  </motion.button>
+                  {soldOut ? (
+                    <span className="rounded-full bg-white/10 px-4 py-2 text-sm font-semibold text-white/50">Sold out</span>
+                  ) : isReserved ? (
+                    <motion.a
+                      href="/concert"
+                      initial={{ opacity: 0, scale: still ? 1 : 0.9 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      className="rounded-full bg-[#d7ff54] px-4 py-2 text-sm font-bold text-[#161616] transition-transform hover:scale-[1.03]"
+                    >
+                      Join concert room →
+                    </motion.a>
+                  ) : (
+                    <motion.button
+                      type="button"
+                      whileTap={{ scale: 0.95 }}
+                      onClick={() => {
+                        setReserved((r) => new Set(r).add(s.id))
+                        onReserve(s.artist)
+                      }}
+                      className="cursor-pointer rounded-full bg-white px-4 py-2 text-sm font-semibold text-[#0a0718] transition-colors hover:bg-[#5ef2ff] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5ef2ff]"
+                    >
+                      Get tickets
+                    </motion.button>
+                  )}
                 </div>
               </div>
             </div>

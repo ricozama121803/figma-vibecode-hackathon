@@ -96,3 +96,6 @@ export const features = [
     icon: 'merch',
   },
 ] as const
+
+/** The one show with seats left: everyone ends up in the same virtual concert room. */
+export const LIVE_SHOW_ID = 'nova'
