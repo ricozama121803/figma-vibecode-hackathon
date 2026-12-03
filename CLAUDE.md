@@ -27,7 +27,8 @@ Prototype for a 2-person vibe-coding mini hackathon. **~45 minutes of build time
 
 - Vite + React 19 + TypeScript
 - Tailwind CSS v4 via `@tailwindcss/vite` (no `tailwind.config` file; styles start from `@import "tailwindcss"` in `src/index.css`)
-- Deployed on Vercel: every push to `main` auto-deploys to production through the GitHub integration (no GitHub Actions)
+- Deployed on Vercel: every push to `main` auto-deploys the frontend through the GitHub integration
+- GitHub Actions (`.github/workflows/ci.yml`): builds every push/PR; on `main` it also deploys the AWS backend (`infra/concert-ws/deploy.sh`) via OIDC role `holostage-github-deploy`. Keep backend protocol changes backward-compatible (frontend and backend deploy in parallel).
 - Designs come from Figma / Figma Make (Figma MCP is available in Claude Code)
 
 ## Backend (optional): Supabase

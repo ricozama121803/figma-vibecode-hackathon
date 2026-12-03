@@ -90,6 +90,29 @@ npm run dev                  # http://localhost:5173
 **Env vars** (`.env.local` and Vercel project settings): `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`. Only the public anon key belongs in the frontend. Local-only: `VITE_CONCERT_WS_URL` (point at a dev backend, `STAGE=dev infra/concert-ws/deploy.sh`) and `VITE_PUBLIC_ORIGIN` (e.g. your LAN IP so phone QRs reach your dev server).
 
 
+## 🔁 CI/CD
+
+Every push to `main` ships everything; nothing is deployed by hand.
+
+```mermaid
+flowchart LR
+  P[git push main] --> V[Vercel<br/>build + deploy frontend]
+  P --> GA[GitHub Actions: CI]
+  GA --> B[Build job<br/>npm ci · type-check + build · Lambda syntax check]
+  B --> D[Deploy backend job<br/>OIDC → AWS · infra/concert-ws/deploy.sh]
+```
+
+| Trigger | What runs |
+|---|---|
+| Pull request | Build job only (catches type errors before merge) |
+| Push to `main` | Build, then backend deploy to AWS. Vercel deploys the frontend in parallel |
+| Manual (`Run workflow`) | Same as a push to `main` |
+
+- Workflow: `.github/workflows/ci.yml`. The backend job runs only after the build passes.
+- **No AWS keys in GitHub.** Actions signs in with OIDC as the `holostage-github-deploy` role, which only main-branch runs of this repo can assume and which can only touch `holostage-concert*` resources.
+- One-time setup (already done): `infra/concert-ws/github-oidc.sh` creates the OIDC provider and role, and sets the repo variables `AWS_ROLE_ARN`, `AWS_REGION`, `SUPABASE_URL`, `SUPABASE_ANON_KEY` (public values).
+- Keep backend changes backward-compatible: Vercel and the backend deploy at the same time, so for about a minute the new frontend may talk to the old backend.
+
 ## ☁️ Backend (AWS)
 
 The concert room runs on a personal AWS account via the `personal` CLI profile, in `us-west-2`.

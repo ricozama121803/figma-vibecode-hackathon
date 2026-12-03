@@ -1,0 +1,51 @@
+# CI + deploy.
+# - Every push / PR: install, type-check + build the frontend, syntax-check the Lambda.
+# - Push to main: deploy the concert WebSocket backend (Lambda, API Gateway, DynamoDB) to AWS via OIDC.
+#   The frontend itself is deployed by Vercel's GitHub integration on the same push.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write # OIDC → AWS, no stored keys
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: node --check infra/concert-ws/index.mjs
+
+  backend:
+    name: Deploy backend (AWS)
+    needs: build
+    # Only for main, and only once infra/concert-ws/github-oidc.sh has set the repo variables.
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.AWS_ROLE_ARN != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION || 'us-west-2' }}
+      - name: Deploy concert WebSocket backend
+        run: infra/concert-ws/deploy.sh
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}

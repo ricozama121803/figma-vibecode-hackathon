@@ -4,11 +4,12 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 # Deploys to your PERSONAL AWS account by default (profile "personal"). Your default profile is left alone.
-export AWS_PROFILE=${AWS_PROFILE:-personal}
+# In GitHub Actions, credentials come from OIDC (see .github/workflows/ci.yml), so no profile is used.
+[ -n "${GITHUB_ACTIONS:-}" ] || export AWS_PROFILE=${AWS_PROFILE:-personal}
 export AWS_REGION=${AWS_REGION:-$(aws configure get region || true)}
 export AWS_REGION=${AWS_REGION:-us-west-2}
 REGION=$AWS_REGION
-echo "Deploying with profile '$AWS_PROFILE' in $REGION"
+echo "Deploying with profile '${AWS_PROFILE:-ci}' in $REGION"
 ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
 NAME=holostage-concert${STAGE:+-$STAGE}   # STAGE=dev ./deploy.sh -> separate holostage-concert-dev stack
 # Public Supabase URL + anon key (same values the frontend uses) so the Lambda can verify DJs.
