@@ -11,6 +11,7 @@ export type Show = {
   price: number
   hue: string // gradient used for the ticket "poster"
   soldPct: number
+  setlist: string[]
 }
 
 export const shows: Show[] = [
@@ -25,6 +26,7 @@ export const shows: Show[] = [
     price: 48,
     hue: 'from-[#5ef2ff] via-[#8b5cf6] to-[#ff4fd8]',
     soldPct: 92,
+    setlist: ['Signal Bloom', 'Static Hearts', 'Neon Satellite', 'Zero Gravity Kiss', 'Pixel Rain'],
   },
   {
     id: 'lumi',
@@ -37,6 +39,7 @@ export const shows: Show[] = [
     price: 62,
     hue: 'from-[#ff4fd8] via-[#ff8a5c] to-[#ffd36e]',
     soldPct: 74,
+    setlist: ['Afterglow', 'Lightyear Lullaby', 'Golden Hour Ghost', 'Prism Heart', 'Slow Motion Sun'],
   },
   {
     id: 'choir',
@@ -49,6 +52,7 @@ export const shows: Show[] = [
     price: 39,
     hue: 'from-[#34d399] via-[#5ef2ff] to-[#6366f1]',
     soldPct: 58,
+    setlist: ['Ghost in the Chorus', 'Echoes in Light', 'Hymn for Machines', 'Cathedral of Lasers', 'Afterimage'],
   },
   {
     id: 'aura',
@@ -61,6 +65,7 @@ export const shows: Show[] = [
     price: 55,
     hue: 'from-[#a78bfa] via-[#f472b6] to-[#5ef2ff]',
     soldPct: 81,
+    setlist: ['Two Worlds', 'Mirror Signal', 'Between Frames', 'Duet for a Hologram', 'Real Enough'],
   },
 ]
 
