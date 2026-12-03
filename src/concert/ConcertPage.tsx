@@ -178,7 +178,7 @@ export default function ConcertPage() {
       </div>
 
       {/* HUD */}
-      <header className="relative z-10 flex items-center justify-between px-4 py-3 sm:px-6">
+      <header className="relative z-10 flex items-center justify-between gap-2 px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-6">
         <a href="/" className="font-display text-sm font-black">HOLOSTAGE</a>
         <div className="flex items-center gap-2 rounded-full border border-white/10 bg-black/40 px-3 py-1.5 text-xs backdrop-blur">
           <span className={`size-2 rounded-full ${status === 'live' ? 'animate-pulse bg-[#34d399]' : 'bg-[#facc15]'}`} />
@@ -189,17 +189,17 @@ export default function ConcertPage() {
 
       {/* Stage + hologram */}
       <section className="relative z-10 mx-auto flex max-w-3xl flex-col items-center">
-        <div className="relative w-52 sm:w-64">
+        <div className="relative w-[min(13rem,30dvh)] sm:w-64">
           <div className="[filter:drop-shadow(0_0_14px_#5ef2ff)] [mask-image:repeating-linear-gradient(black_0_3px,rgba(0,0,0,0.45)_3px_5px)]">
             <DotLottieReact src="/lottie/hologram-singer.json" loop autoplay={!still} className="aspect-[4/5] w-full" />
           </div>
         </div>
         <div aria-hidden className="-mt-6 h-6 w-[80%] rounded-[50%] bg-[radial-gradient(ellipse,rgba(94,242,255,0.6),transparent_70%)]" />
-        <p className="mt-2 text-xs uppercase tracking-[0.3em] text-white/50">Now playing · NOVA-9 · “Static Hearts”</p>
+        <p className="mt-2 px-4 text-center text-[10px] uppercase tracking-[0.2em] text-white/50 sm:text-xs sm:tracking-[0.3em]">Now playing · NOVA-9 · “Static Hearts”</p>
       </section>
 
       {/* Crowd floor */}
-      <section className="relative z-10 mx-auto mt-6 max-w-4xl px-4 pb-40 [perspective:700px]">
+      <section className="relative z-10 mx-auto mt-6 max-w-4xl px-2 pb-[calc(7rem+env(safe-area-inset-bottom))] [perspective:700px] sm:px-4">
         <div className="rounded-t-[50%] border-t border-[#5ef2ff]/20 bg-[radial-gradient(ellipse_at_top,rgba(167,139,250,0.18),transparent_70%)] px-4 pt-8 [transform:rotateX(18deg)]">
           <motion.ul layout className="flex flex-wrap justify-center gap-x-4 gap-y-6">
             <AnimatePresence>
@@ -229,13 +229,14 @@ export default function ConcertPage() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: still ? 0 : 16 }}
             transition={{ duration: 0.25, ease: 'easeOut' }}
-            className="fixed bottom-20 left-3 right-3 z-30 overflow-hidden rounded-2xl border border-white/10 shadow-[0_20px_60px_rgba(0,0,0,0.6)] sm:left-4 sm:right-auto sm:w-[380px]"
+            className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] left-3 right-3 z-30 overflow-hidden rounded-2xl border border-white/10 shadow-[0_20px_60px_rgba(0,0,0,0.6)] sm:left-4 sm:right-auto sm:w-[380px]"
           >
             <iframe
               title="Tonight’s soundtrack on Spotify"
               src={SPOTIFY_EMBED}
               width="100%"
               height="152"
+              style={{ height: window.innerWidth < 640 ? 80 : 152 }}
               loading="lazy"
               allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
               className="block border-0"
@@ -245,7 +246,7 @@ export default function ConcertPage() {
       </AnimatePresence>
 
       {/* Bottom bar: reactions + QR */}
-      <div className="fixed inset-x-0 bottom-0 z-20 flex items-end justify-between gap-3 p-3 sm:p-4">
+      <div className="fixed inset-x-0 bottom-0 z-20 flex items-end justify-center gap-3 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:justify-between sm:p-4">
         <div className="flex gap-1 rounded-full border border-white/10 bg-black/60 p-1.5 backdrop-blur-md">
           <motion.button
             type="button"
@@ -253,7 +254,7 @@ export default function ConcertPage() {
             aria-pressed={music}
             whileTap={{ scale: 0.85 }}
             onClick={() => setMusic((m) => !m)}
-            className={`grid size-11 cursor-pointer place-items-center rounded-full text-xl transition-colors ${music ? 'bg-[#1ed760] text-black' : 'text-[#1ed760] hover:bg-white/10'}`}
+            className={`grid size-10 cursor-pointer place-items-center sm:size-11 rounded-full text-xl transition-colors ${music ? 'bg-[#1ed760] text-black' : 'text-[#1ed760] hover:bg-white/10'}`}
           >
             ♫
           </motion.button>
@@ -264,7 +265,7 @@ export default function ConcertPage() {
               aria-label={`Send ${r}`}
               whileTap={{ scale: 0.8 }}
               onClick={() => react(r)}
-              className="grid size-11 cursor-pointer place-items-center rounded-full text-xl hover:bg-white/10"
+              className="grid size-10 cursor-pointer place-items-center rounded-full text-xl hover:bg-white/10 sm:size-11"
             >
               {r}
             </motion.button>

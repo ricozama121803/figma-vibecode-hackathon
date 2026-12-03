@@ -145,7 +145,7 @@ export default function Landing() {
                   <Arrow className="w-5" />
                 </i>
               </a>
-              <a href="#pass" className="flex items-center rounded-full bg-[#d7ff54] px-5 text-[0.7rem] font-bold uppercase ring-[1.5px] ring-[#161616] transition-transform hover:-translate-y-0.5">
+              <a href="#pass" className="flex items-center rounded-full bg-[#d7ff54] px-5 py-3.5 text-[0.7rem] font-bold uppercase ring-[1.5px] ring-[#161616] transition-transform hover:-translate-y-0.5">
                 Claim a holo-pass
               </a>
               <a
