@@ -412,6 +412,8 @@ const KEYS = {
   unlocked: 'holostage:unlocked',
   inventory: 'holostage:inventory',
   marketCustom: 'holostage:marketCustom',
+  journeyRole: 'holostage:journeyRole',
+  journeySteps: 'holostage:journeySteps',
 } as const
 
 function readJson<T>(key: string, fallback: T): T {
@@ -525,4 +527,51 @@ export function loadResaleListings(): ResaleListing[] {
 }
 export function saveResaleListings(listings: ResaleListing[]) {
   writeJson(KEYS.resale, listings)
+}
+
+export type JourneyRole = 'fan' | 'dj'
+export type JourneyStepId = 'studio' | 'tickets' | 'market' | 'concert' | 'dj'
+
+export type JourneyStepDef = {
+  id: JourneyStepId
+  num: string
+  label: string
+  shortLabel: string
+  description: string
+  href: string
+  optional?: boolean
+}
+
+export const FAN_JOURNEY_STEPS: JourneyStepDef[] = [
+  { id: 'studio', num: '01', label: 'Build Avatar & Vibe', shortLabel: 'Studio', description: 'Use HoloAI or tune your 3D avatar and dance move.', href: '/studio' },
+  { id: 'tickets', num: '02', label: 'Mint Holo-Ticket', shortLabel: 'Tickets', description: 'Pick a show, customize your foil pass, and mint your QR.', href: '/tickets' },
+  { id: 'market', num: '03', label: 'Grab Drops', shortLabel: 'Market', description: 'Optional: unlock outfits, accessories, and dances.', href: '/marketplace', optional: true },
+  { id: 'concert', num: '04', label: 'Enter Live Show', shortLabel: 'Join Live', description: 'Check in with your code to dance, chat, and light the stage.', href: '/concert' },
+]
+
+export const DJ_JOURNEY_STEPS: JourneyStepDef[] = [
+  { id: 'studio', num: '01', label: 'Design 3D Stage', shortLabel: 'Stage AI', description: 'Generate lasers, floor FX, and your hologram performer.', href: '/studio?tab=ai' },
+  { id: 'dj', num: '02', label: 'Create Concert & QR', shortLabel: 'DJ Setup', description: 'Sign in as host and launch a unique 6-character room.', href: '/dj' },
+  { id: 'concert', num: '03', label: 'Go Live & Perform', shortLabel: 'Live Booth', description: 'Queue Spotify/YouTube tracks, run polls, and hype the crowd.', href: '/dj' },
+]
+
+export function loadJourneyRole(): JourneyRole {
+  const role = readJson<string>(KEYS.journeyRole, 'fan')
+  return role === 'dj' ? 'dj' : 'fan'
+}
+
+export function saveJourneyRole(role: JourneyRole) {
+  writeJson(KEYS.journeyRole, role)
+}
+
+export function loadCompletedJourneySteps(): JourneyStepId[] {
+  return readJson<JourneyStepId[]>(KEYS.journeySteps, [])
+}
+
+export function markJourneyStepDone(step: JourneyStepId): JourneyStepId[] {
+  const current = loadCompletedJourneySteps()
+  if (current.includes(step)) return current
+  const next = [...current, step]
+  writeJson(KEYS.journeySteps, next)
+  return next
 }

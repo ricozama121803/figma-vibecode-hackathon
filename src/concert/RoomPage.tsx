@@ -8,6 +8,7 @@ import {
   AVATAR_HAIR_OPTIONS,
   AVATAR_OUTFIT_OPTIONS,
   AVATAR_PALETTES,
+  DANCE_MOVES,
   DEFAULT_PERFORMER,
   DEFAULT_STAGE,
   PERFORMER_PERSONAS,
@@ -17,6 +18,7 @@ import {
   loadPerformerConfig,
   loadStageConfig,
   loadUnlocked,
+  markJourneyStepDone,
   saveAvatarConfig,
   type AvatarConfig,
   type DanceMove,
@@ -358,6 +360,8 @@ function DjPanel({
   loading,
   stage,
   performer,
+  tab,
+  onTabChange,
   onLoad,
   onPick,
   onAd,
@@ -372,6 +376,8 @@ function DjPanel({
   loading: boolean
   stage: StageConfig
   performer: PerformerConfig
+  tab: 'music' | 'stage' | 'interact' | 'promos'
+  onTabChange: (t: 'music' | 'stage' | 'interact' | 'promos') => void
   onLoad: (url: string, mode: 'replace' | 'append') => void
   onPick: (i: number) => void
   onAd: (m: object) => void
@@ -382,7 +388,6 @@ function DjPanel({
   top: number
   bottom: number
 }) {
-  const [tab, setTab] = useState<'music' | 'stage' | 'interact' | 'promos'>('music')
   const [url, setUrl] = useState('')
   const [aiPrompt, setAiPrompt] = useState('')
   const [pollQ, setPollQ] = useState('')
@@ -443,7 +448,7 @@ function DjPanel({
             ['promos', '📣 Promos'],
           ] as const
         ).map(([t, label]) => (
-          <button key={t} type="button" onClick={() => setTab(t)} className={`flex-1 cursor-pointer rounded-full py-2 transition-colors ${tab === t ? 'bg-[#161616] text-white' : 'hover:bg-black/5'}`}>
+          <button key={t} type="button" onClick={() => onTabChange(t)} className={`flex-1 cursor-pointer rounded-full py-2 transition-colors ${tab === t ? 'bg-[#161616] text-white' : 'hover:bg-black/5'}`}>
             {label}
           </button>
         ))}
@@ -684,11 +689,21 @@ export default function RoomPage({ code }: { code: string }) {
   const [tickerRef, tickerH] = useHeight()
   const [dockRef, dockH] = useHeight()
   const [booth, setBooth] = useState(true)
+  const [boothTab, setBoothTab] = useState<'music' | 'stage' | 'interact' | 'promos'>('music')
   const [leftDrawer, setLeftDrawer] = useState<'comms' | 'interact' | null>(null)
   const [dmTarget, setDmTarget] = useState<{ id: string; name: string } | null>(null)
   const [selectedFan, setSelectedFan] = useState<Fan | null>(null)
   const [avatarModal, setAvatarModal] = useState(false)
   const [bigQr, setBigQr] = useState(false)
+  const [joinStep, setJoinStep] = useState<1 | 2>(1)
+  const [guideOpen, setGuideOpen] = useState(() =>
+    typeof window !== 'undefined' && window.innerWidth >= 640 && localStorage.getItem('holostage:guideDismissed') !== '1',
+  )
+  const [didReactOrLight, setDidReactOrLight] = useState(false)
+  const [didDance, setDidDance] = useState(false)
+  const [didComms, setDidComms] = useState(false)
+  const [didInteract, setDidInteract] = useState(false)
+  const [didQr, setDidQr] = useState(false)
 
   useEffect(() => {
     getConcert(code).then(setConcert)
@@ -756,6 +771,7 @@ export default function RoomPage({ code }: { code: string }) {
     const n = draft.trim().slice(0, 24)
     if (!n) return
     localStorage.setItem('holostage:name', n)
+    markJourneyStepDone('concert')
     setName(n)
   }
 
@@ -768,9 +784,88 @@ export default function RoomPage({ code }: { code: string }) {
 
   function performDance(move: DanceMove, group = syncGroup) {
     setSyncGroup(group)
+    setDidDance(true)
     updateMyAvatar({ dance: move })
     room.sendDance(move, group)
   }
+
+  function dismissGuide() {
+    setGuideOpen(false)
+    localStorage.setItem('holostage:guideDismissed', '1')
+  }
+
+  const guideSteps = room.isHost
+    ? [
+        {
+          id: 'music',
+          label: '1. Queue music track or playlist',
+          done: count > 0,
+          action: () => {
+            setBooth(true)
+            setBoothTab('music')
+          },
+        },
+        {
+          id: 'qr',
+          label: '2. Show room QR for fans',
+          done: didQr || room.fans.length > 1,
+          action: () => {
+            setBigQr(true)
+            setDidQr(true)
+          },
+        },
+        {
+          id: 'stage',
+          label: '3. Tune 3D stage & hologram',
+          done: !!room.state.stage,
+          action: () => {
+            setBooth(true)
+            setBoothTab('stage')
+          },
+        },
+        {
+          id: 'poll',
+          label: '4. Launch a poll or promo',
+          done: !!room.state.poll || (room.state.ads?.length ?? 0) > 0,
+          action: () => {
+            setBooth(true)
+            setBoothTab('interact')
+          },
+        },
+      ]
+    : [
+        {
+          id: 'react',
+          label: '1. Drop a reaction or stage light',
+          done: didReactOrLight,
+          action: () => {
+            room.react('🔥')
+            setDidReactOrLight(true)
+          },
+        },
+        {
+          id: 'dance',
+          label: '2. Pick a dance or sync squad',
+          done: didDance,
+          action: () => setLeftDrawer('interact'),
+        },
+        {
+          id: 'comms',
+          label: '3. Say hi in chat or voice',
+          done: didComms,
+          action: () => {
+            setLeftDrawer('comms')
+            setDidComms(true)
+          },
+        },
+        {
+          id: 'interact',
+          label: '4. Request a song or vote',
+          done: didInteract,
+          action: () => setLeftDrawer('interact'),
+        },
+      ]
+  const guideDoneCount = guideSteps.filter((s) => s.done).length
 
   if (concert === undefined) return <main className="grid min-h-dvh place-items-center bg-[#161616] font-dm text-white/60">Loading concert…</main>
 
@@ -798,46 +893,107 @@ export default function RoomPage({ code }: { code: string }) {
           <WaveLogo />
           HOLOSTAGE
         </a>
-        <form onSubmit={join} className="relative z-10 w-full max-w-md">
+        <div className="relative z-10 w-full max-w-md">
           <p className="flex items-center gap-2 text-[0.65rem] font-bold uppercase tracking-[0.14em]">
             <span className="size-2 animate-pulse rounded-full bg-[#ff3b30] motion-reduce:animate-none" />
-            Live concert · {concert.code}
+            Live concert · {concert.code} · Check-in {joinStep}/2
           </p>
           <h1 className="rv-head mt-4 break-words text-[clamp(3.2rem,15vw,6rem)] italic leading-[0.8]">
             {concert.title}
           </h1>
-          <p className="mt-5 max-w-xs text-sm leading-relaxed">
-            {ownsIt ? 'You’re the DJ for this concert. Enter to open the DJ booth.' : 'Pick a name. Your custom hologram avatar will join the crowd live.'}
+          <p className="mt-4 max-w-xs text-sm leading-relaxed">
+            {ownsIt ? 'You’re the DJ for this concert. Confirm your look, then enter to open the DJ booth.' : '2 quick steps to step into the crowd live.'}
           </p>
-          <div className="mt-5 flex items-center gap-3 rounded-2xl border-2 border-[#161616] bg-white/75 p-3 backdrop-blur">
-            <HoloAvatar id="join-preview" seed="join" avatar={avatar} still={still} className="w-12 shrink-0" />
-            <div className="min-w-0 flex-1 text-xs">
-              <p className="font-bold uppercase">Your Holo Avatar</p>
-              <p className="truncate opacity-70">{avatar.outfit} · {avatar.hair} · {avatar.accessory}</p>
+
+          <div className="mt-5 rounded-[26px] border-2 border-[#161616] bg-[#e8f2eb]/95 p-4 shadow-[7px_7px_0_#161616] backdrop-blur">
+            <div className="flex items-center gap-1.5 border-b-2 border-[#161616]/15 pb-3 text-[0.6rem] font-bold uppercase">
+              <button
+                type="button"
+                onClick={() => setJoinStep(1)}
+                className={`cursor-pointer rounded-full border-2 border-[#161616] px-3 py-1 ${joinStep === 1 ? 'bg-[#161616] text-[#d7ff54]' : 'bg-[#d7ff54]'}`}
+              >
+                {joinStep > 1 ? '✓ 1. Avatar & Move' : '1. Avatar & Move'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setJoinStep(2)}
+                className={`cursor-pointer rounded-full border-2 border-[#161616] px-3 py-1 ${joinStep === 2 ? 'bg-[#161616] text-[#d7ff54]' : 'bg-white'}`}
+              >
+                2. Stage Name &amp; Enter
+              </button>
             </div>
-            <a href="/studio?tab=avatar" className="shrink-0 rounded-full bg-[#161616] px-3 py-1.5 text-[0.6rem] font-bold uppercase text-white">
-              Edit
-            </a>
+
+            {joinStep === 1 ? (
+              <div className="mt-4 space-y-3">
+                <div className="flex items-center gap-3 rounded-2xl border-2 border-[#161616] bg-white p-3">
+                  <HoloAvatar id="join-preview" seed="join" avatar={avatar} still={still} className="w-12 shrink-0" />
+                  <div className="min-w-0 flex-1 text-xs">
+                    <p className="font-bold uppercase">Your Holo Avatar</p>
+                    <p className="truncate opacity-70">{avatar.outfit} · {avatar.hair} · {avatar.accessory}</p>
+                  </div>
+                  <a href="/studio?tab=avatar" className="shrink-0 rounded-full bg-[#161616] px-3 py-1.5 text-[0.6rem] font-bold uppercase text-white">
+                    Customize
+                  </a>
+                </div>
+                <div>
+                  <p className="text-[0.58rem] font-bold uppercase tracking-[0.12em] opacity-70">Pick Opening Dance</p>
+                  <div className="mt-1.5 flex flex-wrap gap-1">
+                    {DANCE_MOVES.filter((d) => !d.locked || isUnlocked(`dance:${d.id}`, unlocked)).map((d) => (
+                      <button
+                        key={d.id}
+                        type="button"
+                        onClick={() => updateMyAvatar({ dance: d.id })}
+                        className={`cursor-pointer rounded-full border border-[#161616] px-2.5 py-1 text-[0.58rem] font-bold uppercase ${avatar.dance === d.id ? 'bg-[#d7ff54]' : 'bg-white'}`}
+                      >
+                        {d.emoji} {d.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setJoinStep(2)}
+                  className="flex h-12 w-full cursor-pointer items-center justify-between rounded-full border-2 border-[#161616] bg-[#d7ff54] py-1.5 pl-5 pr-1.5 text-[0.72rem] font-bold uppercase"
+                >
+                  Next: Enter Stage Name
+                  <i className="grid size-9 place-items-center rounded-full bg-[#161616] text-white">
+                    <Arrow className="w-4" />
+                  </i>
+                </button>
+              </div>
+            ) : (
+              <form onSubmit={join} className="mt-4 space-y-3">
+                <input
+                  autoFocus
+                  required
+                  maxLength={24}
+                  value={draft}
+                  onChange={(e) => setDraft(e.target.value)}
+                  placeholder="Your stage name"
+                  className="h-14 w-full rounded-full border-2 border-[#161616] bg-white px-6 text-lg font-bold outline-none placeholder:font-medium placeholder:text-black/40"
+                />
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setJoinStep(1)}
+                    className="h-14 cursor-pointer rounded-full border-2 border-[#161616] bg-white px-4 text-[0.68rem] font-bold uppercase"
+                  >
+                    ← Back
+                  </button>
+                  <button
+                    type="submit"
+                    className="flex h-14 flex-1 cursor-pointer items-center justify-between rounded-full border-2 border-[#161616] bg-[#d7ff54] py-1.5 pl-6 pr-1.5 text-[0.75rem] font-bold uppercase transition-[transform,box-shadow] duration-200 hover:-translate-x-1 hover:-translate-y-1 hover:shadow-[6px_6px_0_#161616]"
+                  >
+                    {ownsIt ? 'Enter as DJ' : 'Enter the concert'}
+                    <i className="grid size-10 place-items-center rounded-full bg-[#161616] text-white">
+                      <Arrow className="w-5" />
+                    </i>
+                  </button>
+                </div>
+              </form>
+            )}
           </div>
-          <input
-            autoFocus
-            required
-            maxLength={24}
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            placeholder="Your name"
-            className="mt-4 h-14 w-full rounded-full border-2 border-[#161616] bg-white/60 px-6 text-lg font-bold outline-none backdrop-blur placeholder:font-medium placeholder:text-black/40 focus:bg-white"
-          />
-          <button
-            type="submit"
-            className="mt-3 flex h-14 w-full cursor-pointer items-center justify-between rounded-full border-2 border-[#161616] bg-[#d7ff54] py-1.5 pl-6 pr-1.5 text-[0.75rem] font-bold uppercase transition-[transform,box-shadow] duration-200 hover:-translate-x-1 hover:-translate-y-1 hover:shadow-[6px_6px_0_#161616]"
-          >
-            {ownsIt ? 'Enter as DJ' : 'Enter the concert'}
-            <i className="grid size-10 place-items-center rounded-full bg-[#161616] text-white">
-              <Arrow className="w-5" />
-            </i>
-          </button>
-        </form>
+        </div>
       </main>
     )
   }
@@ -876,7 +1032,10 @@ export default function RoomPage({ code }: { code: string }) {
         <div className="flex shrink-0 flex-wrap items-center gap-1.5 sm:gap-2">
           <button
             type="button"
-            onClick={() => setLeftDrawer((d) => (d === 'comms' ? null : 'comms'))}
+            onClick={() => {
+              setLeftDrawer((d) => (d === 'comms' ? null : 'comms'))
+              setDidComms(true)
+            }}
             className={`cursor-pointer rounded-full border-2 px-3 py-1 text-[0.62rem] font-bold uppercase ${leftDrawer === 'comms' ? 'border-[#9aece6] bg-[#9aece6] text-[#161616]' : 'border-white/30 text-white hover:border-white'}`}
           >
             💬 Chat &amp; Voice
@@ -887,6 +1046,13 @@ export default function RoomPage({ code }: { code: string }) {
             className={`cursor-pointer rounded-full border-2 px-3 py-1 text-[0.62rem] font-bold uppercase ${leftDrawer === 'interact' ? 'border-[#ff7168] bg-[#ff7168] text-[#161616]' : 'border-white/30 text-white hover:border-white'}`}
           >
             🎛️ Crowd &amp; Dance
+          </button>
+          <button
+            type="button"
+            onClick={() => setGuideOpen((g) => !g)}
+            className={`cursor-pointer rounded-full border-2 px-3 py-1 text-[0.62rem] font-bold uppercase ${guideOpen ? 'border-[#d7ff54] bg-[#d7ff54] text-[#161616]' : 'border-white/30 text-white hover:border-white'}`}
+          >
+            🧭 Guide {guideDoneCount}/{guideSteps.length}
           </button>
           <button
             type="button"
@@ -1042,12 +1208,30 @@ export default function RoomPage({ code }: { code: string }) {
             battle={room.state.battle ?? null}
             cheerLevel={room.cheerLevel}
             onDance={performDance}
-            onLight={room.sendLight}
-            onCheer={room.sendCheer}
-            onRequest={room.sendRequest}
-            onVoteRequest={room.voteRequest}
-            onVotePoll={(optionId) => room.sendPoll({ action: 'vote', optionId })}
-            onBattle={room.sendBattle}
+            onLight={(color, effect) => {
+              setDidReactOrLight(true)
+              room.sendLight(color, effect)
+            }}
+            onCheer={() => {
+              setDidReactOrLight(true)
+              room.sendCheer()
+            }}
+            onRequest={(title, artist, u) => {
+              setDidInteract(true)
+              room.sendRequest(title, artist, u)
+            }}
+            onVoteRequest={(id) => {
+              setDidInteract(true)
+              room.voteRequest(id)
+            }}
+            onVotePoll={(optionId) => {
+              setDidInteract(true)
+              room.sendPoll({ action: 'vote', optionId })
+            }}
+            onBattle={(action, extra) => {
+              setDidInteract(true)
+              room.sendBattle(action, extra)
+            }}
             onClose={() => setLeftDrawer(null)}
             top={headerH + tickerH}
             bottom={dockH}
@@ -1063,6 +1247,8 @@ export default function RoomPage({ code }: { code: string }) {
             loading={room.loadingPlaylist}
             stage={activeStage}
             performer={activePerformer}
+            tab={boothTab}
+            onTabChange={setBoothTab}
             onLoad={room.loadPlaylist}
             onPick={room.setSong}
             onAd={room.ad}
@@ -1073,6 +1259,50 @@ export default function RoomPage({ code }: { code: string }) {
             top={headerH + tickerH}
             bottom={dockH}
           />
+        )}
+      </AnimatePresence>
+
+      {/* Guided Room Checklist */}
+      <AnimatePresence>
+        {guideOpen && !leftDrawer && (
+          <motion.aside
+            initial={{ opacity: 0, x: -16 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -16 }}
+            transition={{ duration: 0.2 }}
+            style={{ top: headerH + tickerH + 8 }}
+            className="fixed left-3 z-30 w-[min(270px,calc(100vw-24px))] rounded-[22px] border-2 border-[#161616] bg-[#e8f2eb]/95 p-3.5 text-[#161616] shadow-[6px_6px_0_#d7ff54] backdrop-blur sm:left-4"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-[0.6rem] font-bold uppercase tracking-[0.14em]">
+                🧭 {room.isHost ? 'DJ Show Checklist' : 'Fan Quick Guide'} · {guideDoneCount}/{guideSteps.length}
+              </p>
+              <button
+                type="button"
+                onClick={dismissGuide}
+                aria-label="Close guide"
+                className="grid size-6 cursor-pointer place-items-center rounded-full text-xs font-bold hover:bg-black/10"
+              >
+                ✕
+              </button>
+            </div>
+            <ul className="mt-2.5 grid gap-1.5">
+              {guideSteps.map((s) => (
+                <li key={s.id}>
+                  <button
+                    type="button"
+                    onClick={s.action}
+                    className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl border-2 border-[#161616] px-2.5 py-2 text-left text-[0.66rem] font-bold transition-colors ${
+                      s.done ? 'bg-[#161616] text-[#d7ff54]' : 'bg-white hover:bg-[#d7ff54]'
+                    }`}
+                  >
+                    <span className={s.done ? 'line-through opacity-80' : ''}>{s.label}</span>
+                    <span className="shrink-0 text-[0.65rem]">{s.done ? '✓' : '→'}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </motion.aside>
         )}
       </AnimatePresence>
 
@@ -1279,14 +1509,27 @@ export default function RoomPage({ code }: { code: string }) {
               ♫
             </motion.button>
             {reactions.map((r) => (
-              <motion.button key={r} type="button" aria-label={`Send ${r}`} whileTap={{ scale: 0.8 }} onClick={() => room.react(r)} className="grid size-10 cursor-pointer place-items-center rounded-full text-xl hover:bg-white/10 sm:size-11">
+              <motion.button
+                key={r}
+                type="button"
+                aria-label={`Send ${r}`}
+                whileTap={{ scale: 0.8 }}
+                onClick={() => {
+                  setDidReactOrLight(true)
+                  room.react(r)
+                }}
+                className="grid size-10 cursor-pointer place-items-center rounded-full text-xl hover:bg-white/10 sm:size-11"
+              >
                 {r}
               </motion.button>
             ))}
             <motion.button
               type="button"
               whileTap={{ scale: 0.85 }}
-              onClick={room.sendCheer}
+              onClick={() => {
+                setDidReactOrLight(true)
+                room.sendCheer()
+              }}
               className="ml-1 cursor-pointer rounded-full bg-[#d7ff54] px-3 py-2 text-[0.6rem] font-black uppercase text-[#161616]"
               title="Virtual Cheer"
             >
@@ -1296,7 +1539,10 @@ export default function RoomPage({ code }: { code: string }) {
         </div>
         <button
           type="button"
-          onClick={() => setBigQr(true)}
+          onClick={() => {
+            setBigQr(true)
+            setDidQr(true)
+          }}
           className="hidden -rotate-2 cursor-pointer items-center gap-3 rounded-[22px] border-2 border-[#161616] bg-[#d7ff54] p-2 pr-4 text-left text-[#161616] shadow-[6px_6px_0_rgba(0,0,0,0.5)] transition-transform hover:rotate-0 sm:flex"
         >
           <div className="rounded-xl bg-white p-1.5">

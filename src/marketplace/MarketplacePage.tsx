@@ -2,18 +2,22 @@ import { useState, type FormEvent } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import {
   MARKET_CATALOG,
+  loadCompletedJourneySteps,
   loadCredits,
   loadCustomMarketItems,
   loadOwnedItemIds,
   loadUnlocked,
+  markJourneyStepDone,
   saveCredits,
   saveCustomMarketItems,
   saveOwnedItemIds,
   saveUnlocked,
+  type JourneyStepId,
   type MarketCategory,
   type MarketItem,
 } from '../lib/holoState'
 import { LiquidField, WaveLogo } from '../ui/brand'
+import JourneyBar from '../ui/JourneyBar'
 
 const CATEGORIES: { id: 'all' | MarketCategory; label: string }[] = [
   { id: 'all', label: 'All Drops' },
@@ -35,6 +39,7 @@ export default function MarketplacePage() {
   const [ownedIds, setOwnedIds] = useState<string[]>(() => loadOwnedItemIds())
   const [unlocked, setUnlocked] = useState<string[]>(() => loadUnlocked())
   const [customItems, setCustomItems] = useState<MarketItem[]>(() => loadCustomMarketItems())
+  const [completedJourney, setCompletedJourney] = useState<JourneyStepId[]>(() => loadCompletedJourneySteps())
   const [sellOpen, setSellOpen] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
 
@@ -71,7 +76,8 @@ export default function MarketplacePage() {
       setUnlocked(nextUnlocked)
       saveUnlocked(nextUnlocked)
     }
-    notify(`Unlocked "${item.name}"! Available in AI Studio & Concert Rooms.`)
+    setCompletedJourney(markJourneyStepDone('market'))
+    notify(`Unlocked "${item.name}"! Equip in Avatar Studio or join the show.`)
   }
 
   function sellOwnItem(item: MarketItem) {
@@ -159,7 +165,9 @@ export default function MarketplacePage() {
         </div>
       </header>
 
-      <section className="relative z-10 mx-auto mt-8 max-w-6xl">
+      <JourneyBar current="market" completed={completedJourney} hint="Step 03 (Optional) · Unlock outfits, accessories & dances" />
+
+      <section className="relative z-10 mx-auto mt-6 max-w-6xl">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="text-[0.65rem] font-bold uppercase tracking-[0.16em]">Avatar Gear · Dances · Tour Merch</p>

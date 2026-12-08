@@ -11,14 +11,17 @@ import {
   STAGE_PRESETS,
   isUnlocked,
   loadAvatarConfig,
+  loadCompletedJourneySteps,
   loadPerformerConfig,
   loadStageConfig,
   loadUnlocked,
+  markJourneyStepDone,
   saveAvatarConfig,
   savePerformerConfig,
   saveStageConfig,
   type AvatarConfig,
   type FloorStyle,
+  type JourneyStepId,
   type ParticleStyle,
   type PerformanceMode,
   type PerformerConfig,
@@ -26,7 +29,15 @@ import {
 } from '../lib/holoState'
 import { AI_PROMPT_SUGGESTIONS, generateWithHoloAI, type AiGenerationResult } from '../lib/aiStudio'
 import { LiquidField, WaveLogo } from '../ui/brand'
+import JourneyBar from '../ui/JourneyBar'
 import HoloAvatar from '../concert/HoloAvatar'
+
+const STUDIO_STEPS: { id: 'ai' | 'stage' | 'avatar' | 'dance'; num: string; label: string; guide: string }[] = [
+  { id: 'ai', num: '1/4', label: 'AI Vibe', guide: 'Start by describing your dream concert vibe—or skip ahead to customize manually.' },
+  { id: 'stage', num: '2/4', label: '3D Stage & Artist', guide: 'Fine-tune the stage preset, laser colors, tempo, and holographic performer.' },
+  { id: 'avatar', num: '3/4', label: '3D Avatar', guide: 'Style your crowd avatar with colors, hair, outfit, and expression.' },
+  { id: 'dance', num: '4/4', label: 'Dance & Ready', guide: 'Pick your signature move, preview it live, and head to tickets or the show.' },
+]
 
 const Hologram3D = lazy(() => import('../concert/Hologram3D'))
 const Avatar3D = lazy(() => import('../concert/Avatar3D'))
@@ -41,6 +52,19 @@ export default function StudioPage() {
     const p = new URLSearchParams(window.location.search).get('tab')
     return p === 'stage' || p === 'avatar' || p === 'dance' ? p : 'ai'
   })
+  const [visited, setVisited] = useState<string[]>(() => [tab])
+  const [completedJourney, setCompletedJourney] = useState<JourneyStepId[]>(() => loadCompletedJourneySteps())
+
+  const stepIndex = STUDIO_STEPS.findIndex((s) => s.id === tab)
+  const currentStep = STUDIO_STEPS[stepIndex]
+
+  function goToStep(next: 'ai' | 'stage' | 'avatar' | 'dance') {
+    setTab(next)
+    setVisited((prev) => (prev.includes(next) ? prev : [...prev, next]))
+    if (next === 'dance') {
+      setCompletedJourney(markJourneyStepDone('studio'))
+    }
+  }
 
   const [stage, setStage] = useState<StageConfig>(() => loadStageConfig())
   const [performer, setPerformer] = useState<PerformerConfig>(() => loadPerformerConfig())
@@ -140,7 +164,8 @@ export default function StudioPage() {
       savePerformerConfig(res.performer)
       saveAvatarConfig(res.avatar)
       setAiBusy(false)
-      notify(`Applied AI bundle "${res.title}"!`)
+      setCompletedJourney(markJourneyStepDone('studio'))
+      notify(`Applied AI bundle "${res.title}"! Review Stage or continue to Step 2.`)
     }, 380)
   }
 
@@ -167,32 +192,36 @@ export default function StudioPage() {
         </div>
       </header>
 
-      <section className="relative z-10 mx-auto mt-8 max-w-6xl">
+      <JourneyBar current="studio" completed={completedJourney} hint="Step 01 of your showtime setup" />
+
+      <section className="relative z-10 mx-auto mt-6 max-w-6xl">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-[0.65rem] font-bold uppercase tracking-[0.16em]">Stages · Avatars · Performers · AI</p>
+            <p className="text-[0.65rem] font-bold uppercase tracking-[0.16em]">
+              Studio Step {currentStep.num} · {currentStep.label}
+            </p>
             <h1 className="rv-head mt-2 text-[clamp(3rem,10vw,5.2rem)] italic leading-[0.82]">
               Holo <span className="rv-outline">Studio</span>
             </h1>
+            <p className="mt-2 max-w-xl text-sm font-medium text-black/75">{currentStep.guide}</p>
           </div>
           <div className="flex flex-wrap gap-1 rounded-full border-2 border-[#161616] bg-white/75 p-1 text-[0.62rem] font-bold uppercase backdrop-blur">
-            {(
-              [
-                ['ai', '✨ AI Generator'],
-                ['stage', '🎛️ 3D Stage & Artist'],
-                ['avatar', '🧑‍🚀 3D Avatar'],
-                ['dance', '💃 Dance Lab'],
-              ] as const
-            ).map(([k, label]) => (
-              <button
-                key={k}
-                type="button"
-                onClick={() => setTab(k)}
-                className={`cursor-pointer rounded-full px-3.5 py-2 transition-colors ${tab === k ? 'bg-[#161616] text-white' : 'hover:bg-black/5'}`}
-              >
-                {label}
-              </button>
-            ))}
+            {STUDIO_STEPS.map((s, idx) => {
+              const isDone = visited.includes(s.id) && idx < stepIndex
+              return (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => goToStep(s.id)}
+                  className={`flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-2 transition-colors ${
+                    tab === s.id ? 'bg-[#161616] text-white' : isDone ? 'bg-[#d7ff54]/60 text-[#161616]' : 'hover:bg-black/5'
+                  }`}
+                >
+                  <span className="opacity-70">{isDone ? '✓' : `${idx + 1}.`}</span>
+                  <span>{s.label}</span>
+                </button>
+              )
+            })}
           </div>
         </div>
 
@@ -257,6 +286,17 @@ export default function StudioPage() {
                     {avatar.outfit} · {avatar.hair} · {avatar.accessory} · {avatar.dance}
                   </p>
                 </div>
+              </div>
+
+              <div className="flex items-center justify-between gap-2 border-t-2 border-[#161616]/15 pt-3">
+                <span className="text-[0.62rem] font-bold uppercase opacity-60">Step 1 of 4</span>
+                <button
+                  type="button"
+                  onClick={() => goToStep('stage')}
+                  className="cursor-pointer rounded-full border-2 border-[#161616] bg-[#161616] px-5 py-2.5 text-[0.65rem] font-bold uppercase text-[#d7ff54] transition-transform hover:-translate-y-0.5"
+                >
+                  Next: Tune 3D Stage →
+                </button>
               </div>
             </div>
 
@@ -380,6 +420,23 @@ export default function StudioPage() {
                   </label>
                 </div>
               </div>
+
+              <div className="flex items-center justify-between gap-2 border-t-2 border-[#161616]/15 pt-3">
+                <button
+                  type="button"
+                  onClick={() => goToStep('ai')}
+                  className="cursor-pointer rounded-full border-2 border-[#161616] bg-white px-4 py-2 text-[0.65rem] font-bold uppercase hover:bg-black/5"
+                >
+                  ← Back
+                </button>
+                <button
+                  type="button"
+                  onClick={() => goToStep('avatar')}
+                  className="cursor-pointer rounded-full border-2 border-[#161616] bg-[#161616] px-5 py-2 text-[0.65rem] font-bold uppercase text-[#d7ff54] transition-transform hover:-translate-y-0.5"
+                >
+                  Next: Customize 3D Avatar →
+                </button>
+              </div>
             </div>
 
             <div className="flex flex-col rounded-[28px] border-2 border-[#161616] bg-[#161616] p-5 text-white shadow-[8px_8px_0_#9aece6]">
@@ -500,6 +557,23 @@ export default function StudioPage() {
               <a href="/marketplace" className="text-xs font-bold underline underline-offset-4">
                 Unlock more outfits, accessories &amp; dances in the Virtual Marketplace →
               </a>
+
+              <div className="flex items-center justify-between gap-2 border-t-2 border-[#161616]/15 pt-3">
+                <button
+                  type="button"
+                  onClick={() => goToStep('stage')}
+                  className="cursor-pointer rounded-full border-2 border-[#161616] bg-white px-4 py-2 text-[0.65rem] font-bold uppercase hover:bg-black/5"
+                >
+                  ← Back
+                </button>
+                <button
+                  type="button"
+                  onClick={() => goToStep('dance')}
+                  className="cursor-pointer rounded-full border-2 border-[#161616] bg-[#161616] px-5 py-2 text-[0.65rem] font-bold uppercase text-[#d7ff54] transition-transform hover:-translate-y-0.5"
+                >
+                  Next: Pick Dance Move →
+                </button>
+              </div>
             </div>
 
             <div className="flex flex-col rounded-[28px] border-2 border-[#161616] bg-[#161616] p-5 text-white shadow-[8px_8px_0_#d7ff54]">
@@ -542,6 +616,37 @@ export default function StudioPage() {
                     </button>
                   )
                 })}
+              </div>
+
+              <div className="mt-6 rounded-2xl border-2 border-[#161616] bg-[#d7ff54] p-4">
+                <p className="text-[0.6rem] font-bold uppercase tracking-[0.14em]">✓ Step 01 Complete · Saved Automatically</p>
+                <p className="mt-1 font-cond text-2xl font-black uppercase italic leading-none">Ready for the next step?</p>
+                <p className="mt-1 text-xs font-medium text-black/80">
+                  Your 3D stage ({stage.name}) and avatar ({avatar.outfit}) are synced across the platform.
+                </p>
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => goToStep('avatar')}
+                    className="cursor-pointer rounded-full border-2 border-[#161616] bg-white px-4 py-2 text-[0.65rem] font-bold uppercase"
+                  >
+                    ← Back
+                  </button>
+                  <a
+                    href="/tickets"
+                    onClick={() => markJourneyStepDone('studio')}
+                    className="rounded-full border-2 border-[#161616] bg-[#161616] px-5 py-2 text-[0.65rem] font-bold uppercase text-[#d7ff54]"
+                  >
+                    Continue to Step 02: Mint Holo-Ticket →
+                  </a>
+                  <a
+                    href="/dj"
+                    onClick={() => markJourneyStepDone('studio')}
+                    className="rounded-full border-2 border-[#161616] bg-white px-4 py-2 text-[0.65rem] font-bold uppercase"
+                  >
+                    Or Launch as DJ →
+                  </a>
+                </div>
               </div>
             </div>
 

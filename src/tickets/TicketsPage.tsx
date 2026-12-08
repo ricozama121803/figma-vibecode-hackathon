@@ -1,20 +1,24 @@
 import { useState, type FormEvent } from 'react'
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { AnimatePresence, motion } from 'motion/react'
 import {
   FEATURED_CONCERTS,
+  loadCompletedJourneySteps,
   loadCredits,
   loadResaleListings,
   loadTickets,
+  markJourneyStepDone,
   saveCredits,
   saveResaleListings,
   saveTickets,
   type ConcertEvent,
   type DigitalTicket,
+  type JourneyStepId,
   type ResaleListing,
   type TicketDesign,
   type TicketTier,
 } from '../lib/holoState'
 import { Arrow, LiquidField, WaveLogo } from '../ui/brand'
+import JourneyBar from '../ui/JourneyBar'
 import HoloTicket, { TICKET_DESIGNS } from './HoloTicket'
 
 const TIERS: { id: TicketTier; label: string; mult: number; perks: string }[] = [
@@ -33,18 +37,19 @@ function makeSerial(tier: TicketTier) {
  * Buy, design, transfer, resell, and manage holographic concert passes.
  */
 export default function TicketsPage() {
-  const still = useReducedMotion() ?? false
   const [tab, setTab] = useState<'buy' | 'mine' | 'resale' | 'designer'>('buy')
   const [tickets, setTickets] = useState<DigitalTicket[]>(() => loadTickets())
   const [resale, setResale] = useState<ResaleListing[]>(() => loadResaleListings())
   const [credits, setCredits] = useState<number>(() => loadCredits())
 
   // Buy / Checkout state
+  const [buyStep, setBuyStep] = useState<1 | 2 | 3>(1)
+  const [completedJourney, setCompletedJourney] = useState<JourneyStepId[]>(() => loadCompletedJourneySteps())
+  const [justMinted, setJustMinted] = useState<DigitalTicket | null>(null)
   const [selectedEvent, setSelectedEvent] = useState<ConcertEvent>(FEATURED_CONCERTS[0])
   const [tier, setTier] = useState<TicketTier>('VIP')
   const [design, setDesign] = useState<TicketDesign>('prism')
   const [holder, setHolder] = useState(() => localStorage.getItem('holostage:name') || 'Holo Fan')
-  const [checkoutOpen, setCheckoutOpen] = useState(false)
   const [payMethod, setPayMethod] = useState<'card' | 'apple' | 'credits'>('card')
   const [cardLast4, setCardLast4] = useState('4242')
   const [toast, setToast] = useState<string | null>(null)
@@ -105,7 +110,9 @@ export default function TicketsPage() {
     const next = [created, ...tickets]
     setTickets(next)
     saveTickets(next)
-    setCheckoutOpen(false)
+    setCompletedJourney(markJourneyStepDone('tickets'))
+    setJustMinted(created)
+    setBuyStep(1)
     setTab('mine')
     notify(`Minted ${created.serial} for ${created.concertTitle}!`)
   }
@@ -131,6 +138,8 @@ export default function TicketsPage() {
     const next = [created, ...tickets]
     setTickets(next)
     saveTickets(next)
+    setCompletedJourney(markJourneyStepDone('tickets'))
+    setJustMinted(created)
     setTab('mine')
     notify(`Saved custom ticket ${created.serial} to My Tickets.`)
   }
@@ -238,7 +247,9 @@ export default function TicketsPage() {
         </div>
       </header>
 
-      <section className="relative z-10 mx-auto mt-8 max-w-6xl">
+      <JourneyBar current="tickets" completed={completedJourney} hint="Step 02 · Mint your holographic QR pass" />
+
+      <section className="relative z-10 mx-auto mt-6 max-w-6xl">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="text-[0.65rem] font-bold uppercase tracking-[0.16em]">Ticketing &amp; Holo-Passes</p>
@@ -267,83 +278,201 @@ export default function TicketsPage() {
           </div>
         </div>
 
-        {/* Buy Tickets Tab */}
+        {/* Buy Tickets Tab (3-Step Wizard) */}
         {tab === 'buy' && (
           <div className="mt-8 grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
-            <div className="grid gap-4">
-              <div className="rounded-[28px] border-2 border-[#161616] bg-[#e8f2eb]/90 p-5 shadow-[8px_8px_0_#161616] backdrop-blur">
-                <p className="text-[0.62rem] font-bold uppercase tracking-[0.14em]">1 · Select Concert</p>
-                <div className="mt-3 grid gap-2.5">
-                  {FEATURED_CONCERTS.map((ev) => {
-                    const active = ev.code === selectedEvent.code
-                    return (
+            <div className="rounded-[28px] border-2 border-[#161616] bg-[#e8f2eb]/95 p-5 shadow-[8px_8px_0_#161616] backdrop-blur sm:p-6">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#161616]/15 pb-4">
+                <div className="flex flex-wrap gap-1.5">
+                  {(
+                    [
+                      [1, '1. Select Show'],
+                      [2, '2. Tier & Foil'],
+                      [3, '3. Checkout'],
+                    ] as const
+                  ).map(([n, label]) => (
+                    <button
+                      key={n}
+                      type="button"
+                      onClick={() => setBuyStep(n)}
+                      className={`cursor-pointer rounded-full border-2 border-[#161616] px-3 py-1 text-[0.62rem] font-bold uppercase transition-colors ${
+                        buyStep === n ? 'bg-[#161616] text-[#d7ff54]' : n < buyStep ? 'bg-[#d7ff54] text-[#161616]' : 'bg-white'
+                      }`}
+                    >
+                      {n < buyStep ? `✓ ${label}` : label}
+                    </button>
+                  ))}
+                </div>
+                <span className="text-[0.6rem] font-bold uppercase tracking-wider opacity-60">Step {buyStep} of 3</span>
+              </div>
+
+              {buyStep === 1 && (
+                <div className="mt-5">
+                  <p className="text-[0.62rem] font-bold uppercase tracking-[0.14em]">Step 1 · Which concert are you attending?</p>
+                  <div className="mt-3 grid gap-2.5">
+                    {FEATURED_CONCERTS.map((ev) => {
+                      const active = ev.code === selectedEvent.code
+                      return (
+                        <button
+                          key={ev.code}
+                          type="button"
+                          onClick={() => setSelectedEvent(ev)}
+                          className={`flex cursor-pointer items-center justify-between gap-3 rounded-2xl border-2 border-[#161616] p-3.5 text-left transition-transform ${active ? 'bg-[#d7ff54] -translate-y-0.5 shadow-[4px_4px_0_#161616]' : 'bg-white/80 hover:bg-white'}`}
+                        >
+                          <div>
+                            <p className="font-cond text-2xl font-black uppercase italic leading-none">{ev.title}</p>
+                            <p className="mt-1 text-xs font-semibold opacity-75">
+                              {ev.artist} · {ev.venue} · {ev.dateLabel}
+                            </p>
+                          </div>
+                          <div className="text-right">
+                            <span className="font-cond text-2xl font-black italic">${ev.basePrice}</span>
+                            <span className="block text-[0.55rem] font-bold uppercase tracking-wider opacity-60">Code {ev.code}</span>
+                          </div>
+                        </button>
+                      )
+                    })}
+                  </div>
+                  <div className="mt-5 flex justify-end">
+                    <button
+                      type="button"
+                      onClick={() => setBuyStep(2)}
+                      className="flex cursor-pointer items-center gap-2 rounded-full border-2 border-[#161616] bg-[#161616] px-5 py-2.5 text-[0.68rem] font-bold uppercase text-[#d7ff54] transition-transform hover:-translate-y-0.5"
+                    >
+                      Next: Customize Tier &amp; Foil →
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {buyStep === 2 && (
+                <div className="mt-5">
+                  <p className="text-[0.62rem] font-bold uppercase tracking-[0.14em]">Step 2 · Pick your VIP Tier, Foil &amp; Name</p>
+                  <div className="mt-3 grid gap-2 sm:grid-cols-3">
+                    {TIERS.map((t) => (
                       <button
-                        key={ev.code}
+                        key={t.id}
                         type="button"
-                        onClick={() => setSelectedEvent(ev)}
-                        className={`flex cursor-pointer items-center justify-between gap-3 rounded-2xl border-2 border-[#161616] p-3.5 text-left transition-transform ${active ? 'bg-[#d7ff54] -translate-y-0.5 shadow-[4px_4px_0_#161616]' : 'bg-white/80 hover:bg-white'}`}
+                        onClick={() => setTier(t.id)}
+                        className={`cursor-pointer rounded-2xl border-2 border-[#161616] p-3 text-left ${tier === t.id ? 'bg-[#161616] text-white' : 'bg-white/80 hover:bg-white'}`}
                       >
-                        <div>
-                          <p className="font-cond text-2xl font-black uppercase italic leading-none">{ev.title}</p>
-                          <p className="mt-1 text-xs font-semibold opacity-75">
-                            {ev.artist} · {ev.venue} · {ev.dateLabel}
-                          </p>
-                        </div>
-                        <div className="text-right">
-                          <span className="font-cond text-2xl font-black italic">${ev.basePrice}</span>
-                          <span className="block text-[0.55rem] font-bold uppercase tracking-wider opacity-60">Code {ev.code}</span>
-                        </div>
+                        <p className="font-cond text-lg font-black uppercase italic leading-none">{t.label}</p>
+                        <p className="mt-1 text-xs font-bold text-[#ff7168]">${Math.round(selectedEvent.basePrice * t.mult)}</p>
+                        <p className="mt-1 text-[0.65rem] leading-snug opacity-75">{t.perks}</p>
                       </button>
-                    )
-                  })}
-                </div>
-              </div>
+                    ))}
+                  </div>
 
-              <div className="rounded-[28px] border-2 border-[#161616] bg-[#e8f2eb]/90 p-5 shadow-[8px_8px_0_#161616] backdrop-blur">
-                <p className="text-[0.62rem] font-bold uppercase tracking-[0.14em]">2 · VIP Tier &amp; Collectible Foil</p>
-                <div className="mt-3 grid gap-2 sm:grid-cols-3">
-                  {TIERS.map((t) => (
+                  <p className="mt-4 text-[0.62rem] font-bold uppercase tracking-[0.14em]">Holographic Foil Style</p>
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    {(Object.keys(TICKET_DESIGNS) as TicketDesign[]).map((d) => (
+                      <button
+                        key={d}
+                        type="button"
+                        onClick={() => setDesign(d)}
+                        className={`cursor-pointer rounded-full border-2 border-[#161616] px-3.5 py-1.5 text-[0.65rem] font-bold uppercase ${design === d ? 'bg-[#d7ff54]' : 'bg-white/80'}`}
+                      >
+                        {TICKET_DESIGNS[d].label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <label className="mt-4 block text-[0.62rem] font-bold uppercase tracking-[0.14em]">
+                    Pass Holder Name
+                    <input
+                      value={holder}
+                      maxLength={24}
+                      onChange={(e) => setHolder(e.target.value)}
+                      className="mt-1.5 h-11 w-full rounded-full border-2 border-[#161616] bg-white px-4 text-sm font-bold outline-none"
+                    />
+                  </label>
+
+                  <div className="mt-5 flex items-center justify-between gap-2">
                     <button
-                      key={t.id}
                       type="button"
-                      onClick={() => setTier(t.id)}
-                      className={`cursor-pointer rounded-2xl border-2 border-[#161616] p-3 text-left ${tier === t.id ? 'bg-[#161616] text-white' : 'bg-white/80 hover:bg-white'}`}
+                      onClick={() => setBuyStep(1)}
+                      className="cursor-pointer rounded-full border-2 border-[#161616] bg-white px-4 py-2.5 text-[0.65rem] font-bold uppercase"
                     >
-                      <p className="font-cond text-lg font-black uppercase italic leading-none">{t.label}</p>
-                      <p className="mt-1 text-xs font-bold text-[#ff7168]">${Math.round(selectedEvent.basePrice * t.mult)}</p>
-                      <p className="mt-1 text-[0.65rem] leading-snug opacity-75">{t.perks}</p>
+                      ← Back
                     </button>
-                  ))}
-                </div>
-
-                <div className="mt-4 flex flex-wrap items-center gap-2">
-                  {(Object.keys(TICKET_DESIGNS) as TicketDesign[]).map((d) => (
                     <button
-                      key={d}
                       type="button"
-                      onClick={() => setDesign(d)}
-                      className={`cursor-pointer rounded-full border-2 border-[#161616] px-3.5 py-1.5 text-[0.65rem] font-bold uppercase ${design === d ? 'bg-[#d7ff54]' : 'bg-white/80'}`}
+                      onClick={() => setBuyStep(3)}
+                      className="cursor-pointer rounded-full border-2 border-[#161616] bg-[#161616] px-5 py-2.5 text-[0.68rem] font-bold uppercase text-[#d7ff54]"
                     >
-                      {TICKET_DESIGNS[d].label}
+                      Next: Review &amp; Mint →
                     </button>
-                  ))}
+                  </div>
                 </div>
+              )}
 
-                <label className="mt-4 block text-[0.62rem] font-bold uppercase tracking-[0.14em]">
-                  Pass Holder Name
-                  <input
-                    value={holder}
-                    maxLength={24}
-                    onChange={(e) => setHolder(e.target.value)}
-                    className="mt-1.5 h-11 w-full rounded-full border-2 border-[#161616] bg-white px-4 text-sm font-bold outline-none"
-                  />
-                </label>
-              </div>
+              {buyStep === 3 && (
+                <form onSubmit={completePurchase} className="mt-5">
+                  <p className="text-[0.62rem] font-bold uppercase tracking-[0.14em]">Step 3 · Encrypted HoloPay Checkout (Demo)</p>
+                  <div className="mt-3 rounded-2xl border-2 border-[#161616] bg-white p-4">
+                    <div className="flex items-center justify-between gap-2">
+                      <div>
+                        <p className="font-cond text-2xl font-black uppercase italic leading-none">{selectedEvent.title}</p>
+                        <p className="mt-1 text-xs font-semibold opacity-70">
+                          {tierInfo.label} · {TICKET_DESIGNS[design].label} · {holder || 'Holo Fan'}
+                        </p>
+                      </div>
+                      <p className="font-cond text-3xl font-black italic">${checkoutPrice}</p>
+                    </div>
+                  </div>
+
+                  <div className="mt-4 grid grid-cols-3 gap-2 text-[0.65rem] font-bold uppercase">
+                    {(
+                      [
+                        ['card', '💳 Card'],
+                        ['apple', ' Pay'],
+                        ['credits', `⚡ ${hcPrice} HC`],
+                      ] as const
+                    ).map(([m, label]) => (
+                      <button
+                        key={m}
+                        type="button"
+                        onClick={() => setPayMethod(m)}
+                        className={`cursor-pointer rounded-full border-2 border-[#161616] py-2.5 ${payMethod === m ? 'bg-[#161616] text-white' : 'bg-white'}`}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+
+                  {payMethod === 'card' && (
+                    <input
+                      required
+                      maxLength={4}
+                      value={cardLast4}
+                      onChange={(e) => setCardLast4(e.target.value)}
+                      placeholder="Card ending in (e.g. 4242)"
+                      className="mt-3 h-11 w-full rounded-full border-2 border-[#161616] bg-white px-4 text-sm font-bold outline-none"
+                    />
+                  )}
+
+                  <div className="mt-5 flex items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setBuyStep(2)}
+                      className="cursor-pointer rounded-full border-2 border-[#161616] bg-white px-4 py-2.5 text-[0.65rem] font-bold uppercase"
+                    >
+                      ← Back
+                    </button>
+                    <button
+                      type="submit"
+                      className="flex cursor-pointer items-center gap-2 rounded-full border-2 border-[#161616] bg-[#d7ff54] px-6 py-2.5 text-[0.7rem] font-bold uppercase shadow-[4px_4px_0_#161616]"
+                    >
+                      Confirm &amp; Mint Holo-Ticket →
+                    </button>
+                  </div>
+                </form>
+              )}
             </div>
 
             <div className="flex flex-col justify-between gap-4 rounded-[28px] border-2 border-[#161616] bg-[#161616] p-5 text-white shadow-[8px_8px_0_#d7ff54]">
               <div>
-                <p className="text-[0.62rem] font-bold uppercase tracking-[0.14em] text-[#d7ff54]">Live 3D Holographic Preview</p>
+                <p className="text-[0.62rem] font-bold uppercase tracking-[0.14em] text-[#d7ff54]">Live 3D Holographic Preview (Hover to tilt)</p>
                 <div className="mt-4">
                   <HoloTicket
                     ticket={{
@@ -368,16 +497,18 @@ export default function TicketsPage() {
                     ${checkoutPrice} <span className="text-xs font-bold text-white/60">or {hcPrice} HC</span>
                   </span>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setCheckoutOpen(true)}
-                  className="mt-4 flex h-13 w-full cursor-pointer items-center justify-between rounded-full bg-[#d7ff54] py-1.5 pl-6 pr-1.5 text-[0.72rem] font-bold uppercase text-[#161616] transition-transform hover:-translate-y-0.5"
-                >
-                  Secure Checkout
-                  <i className="grid size-10 place-items-center rounded-full bg-[#161616] text-white">
-                    <Arrow className="w-5" />
-                  </i>
-                </button>
+                {buyStep < 3 && (
+                  <button
+                    type="button"
+                    onClick={() => setBuyStep((s) => (s === 1 ? 2 : 3))}
+                    className="mt-4 flex h-13 w-full cursor-pointer items-center justify-between rounded-full bg-[#d7ff54] py-1.5 pl-6 pr-1.5 text-[0.72rem] font-bold uppercase text-[#161616] transition-transform hover:-translate-y-0.5"
+                  >
+                    {buyStep === 1 ? 'Continue to Step 2: Tier & Foil' : 'Continue to Step 3: Checkout'}
+                    <i className="grid size-10 place-items-center rounded-full bg-[#161616] text-white">
+                      <Arrow className="w-5" />
+                    </i>
+                  </button>
+                )}
               </div>
             </div>
           </div>
@@ -385,7 +516,30 @@ export default function TicketsPage() {
 
         {/* My Tickets Tab */}
         {tab === 'mine' && (
-          <div className="mt-8 grid gap-6 md:grid-cols-2">
+          <div className="mt-8 space-y-6">
+            {justMinted && (
+              <div className="flex flex-wrap items-center justify-between gap-4 rounded-[26px] border-2 border-[#161616] bg-[#d7ff54] p-5 shadow-[6px_6px_0_#161616]">
+                <div>
+                  <p className="text-[0.62rem] font-bold uppercase tracking-[0.14em]">✓ Step 02 Complete · Pass Ready</p>
+                  <p className="font-cond text-3xl font-black uppercase italic leading-none">
+                    {justMinted.serial} Minted!
+                  </p>
+                  <p className="mt-1 text-xs font-semibold">
+                    Next up: grab bonus avatar gear in the Market or step straight into the live concert room.
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <a href="/marketplace" className="rounded-full border-2 border-[#161616] bg-white px-4 py-2.5 text-[0.65rem] font-bold uppercase">
+                    Step 03: Gear Market
+                  </a>
+                  <a href={`/c/${justMinted.concertCode}`} className="rounded-full bg-[#161616] px-5 py-2.5 text-[0.65rem] font-bold uppercase text-[#d7ff54]">
+                    Step 04: Enter {justMinted.concertCode} →
+                  </a>
+                </div>
+              </div>
+            )}
+
+            <div className="grid gap-6 md:grid-cols-2">
             {tickets.map((t) => (
               <div key={t.id} className="flex flex-col gap-3 rounded-[28px] border-2 border-[#161616] bg-white/60 p-4 backdrop-blur">
                 <HoloTicket ticket={t} />
@@ -424,6 +578,7 @@ export default function TicketsPage() {
             {tickets.length === 0 && (
               <p className="rounded-3xl border-2 border-[#161616] bg-white/80 p-6 font-semibold">No tickets yet. Grab one from Buy Tickets or Ticket Designer.</p>
             )}
+            </div>
           </div>
         )}
 
@@ -546,74 +701,6 @@ export default function TicketsPage() {
           </div>
         )}
       </section>
-
-      {/* Checkout Modal */}
-      <AnimatePresence>
-        {checkoutOpen && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setCheckoutOpen(false)}
-            className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4 backdrop-blur"
-          >
-            <motion.form
-              initial={{ scale: still ? 1 : 0.94, y: still ? 0 : 12 }}
-              animate={{ scale: 1, y: 0 }}
-              onClick={(e) => e.stopPropagation()}
-              onSubmit={completePurchase}
-              className="w-full max-w-md rounded-[28px] border-2 border-[#161616] bg-[#e8f2eb] p-6 shadow-[12px_12px_0_#d7ff54]"
-            >
-              <p className="text-[0.6rem] font-bold uppercase tracking-[0.16em]">Encrypted HoloPay Checkout</p>
-              <h2 className="rv-head mt-1 text-4xl italic leading-none">${checkoutPrice} Total</h2>
-              <p className="mt-1 text-xs font-semibold opacity-70">
-                {selectedEvent.title} · {tierInfo.label} (Demo checkout — no real charge)
-              </p>
-
-              <div className="mt-4 grid grid-cols-3 gap-2 text-[0.65rem] font-bold uppercase">
-                {(
-                  [
-                    ['card', '💳 Card'],
-                    ['apple', ' Pay'],
-                    ['credits', `⚡ ${hcPrice} HC`],
-                  ] as const
-                ).map(([m, label]) => (
-                  <button
-                    key={m}
-                    type="button"
-                    onClick={() => setPayMethod(m)}
-                    className={`cursor-pointer rounded-full border-2 border-[#161616] py-2 ${payMethod === m ? 'bg-[#161616] text-white' : 'bg-white'}`}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-
-              {payMethod === 'card' && (
-                <div className="mt-4 grid gap-2">
-                  <input
-                    required
-                    maxLength={4}
-                    value={cardLast4}
-                    onChange={(e) => setCardLast4(e.target.value)}
-                    placeholder="Card ending in (e.g. 4242)"
-                    className="h-11 rounded-full border-2 border-[#161616] bg-white px-4 text-sm font-bold outline-none"
-                  />
-                </div>
-              )}
-
-              <div className="mt-5 flex gap-2">
-                <button type="submit" className="h-11 flex-1 cursor-pointer rounded-full bg-[#161616] text-[0.7rem] font-bold uppercase text-white">
-                  Confirm &amp; Mint Ticket
-                </button>
-                <button type="button" onClick={() => setCheckoutOpen(false)} className="h-11 cursor-pointer rounded-full border-2 border-[#161616] px-4 text-[0.7rem] font-bold uppercase">
-                  Cancel
-                </button>
-              </div>
-            </motion.form>
-          </motion.div>
-        )}
-      </AnimatePresence>
 
       {/* Transfer Modal */}
       <AnimatePresence>

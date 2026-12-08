@@ -1,9 +1,18 @@
+import { useState } from 'react'
 import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react'
 import HologramStage from './HologramStage'
 import Parallax from './Parallax'
 import LiveConcerts, { useLobby } from './LiveConcerts'
 import { Arrow, LiquidField, WaveLogo } from '../ui/brand'
 import { features, platformFeatures } from '../data/concert'
+import {
+  DJ_JOURNEY_STEPS,
+  FAN_JOURNEY_STEPS,
+  loadCompletedJourneySteps,
+  loadJourneyRole,
+  saveJourneyRole,
+  type JourneyRole,
+} from '../lib/holoState'
 
 // Liquid palette (from the Figma Make "Reverb" design).
 const C = { ink: '#161616', aqua: '#9aece6', coral: '#ff7168', lilac: '#c6adff', olive: '#53663c', cream: '#efffdc', acid: '#d7ff54' }
@@ -31,10 +40,10 @@ function SectionIndex({ n, total = '04', label, dark = false }: { n: string; tot
 }
 
 const steps = [
-  { n: '01', t: 'Design with AI Studio', b: 'Build your 3D stage, holographic performer, and custom avatar in seconds.', bg: C.coral, fg: C.ink },
-  { n: '02', t: 'Mint Holo-Tickets', b: 'Grab animated QR passes, trade collectibles, or equip gear from the market.', bg: C.aqua, fg: C.ink },
-  { n: '03', t: 'DJ & Go Live', b: 'Load YouTube, Spotify or SoundCloud tracks, launch polls, and push promos.', bg: C.lilac, fg: C.ink },
-  { n: '04', t: 'Dance, Chat & Light Up', b: 'Sync dance squads, talk in proximity voice, and control stage lasers live.', bg: C.olive, fg: '#fff' },
+  { n: '01', t: 'Design with AI Studio', b: 'Build your 3D stage, holographic performer, and custom avatar in seconds.', bg: C.coral, fg: C.ink, href: '/studio' },
+  { n: '02', t: 'Mint Holo-Tickets', b: 'Grab animated QR passes, trade collectibles, or equip gear from the market.', bg: C.aqua, fg: C.ink, href: '/tickets' },
+  { n: '03', t: 'DJ & Go Live', b: 'Load YouTube, Spotify or SoundCloud tracks, launch polls, and push promos.', bg: C.lilac, fg: C.ink, href: '/dj' },
+  { n: '04', t: 'Dance, Chat & Light Up', b: 'Sync dance squads, talk in proximity voice, and control stage lasers live.', bg: C.olive, fg: '#fff', href: '/concert' },
 ]
 
 /** Landing page for HOLOSTAGE: live holographic concert rooms, 3D stage/avatar/AI studio, ticketing, and marketplace. */
@@ -46,6 +55,15 @@ export default function Landing() {
   const liquidY = useTransform(scrollY, [0, 900], still ? [0, 0] : [0, 260])
   const { rooms, online } = useLobby()
   const liveCount = rooms?.length ?? 0
+  const [role, setRole] = useState<JourneyRole>(() => loadJourneyRole())
+  const [completed] = useState(() => loadCompletedJourneySteps())
+  const pathSteps = role === 'dj' ? DJ_JOURNEY_STEPS : FAN_JOURNEY_STEPS
+  const nextStep = pathSteps.find((s) => !completed.includes(s.id)) ?? pathSteps[0]
+
+  function chooseRole(r: JourneyRole) {
+    setRole(r)
+    saveJourneyRole(r)
+  }
 
   const rise = (delay: number) => ({
     initial: { opacity: 0, y: still ? 0 : 22 },
@@ -102,29 +120,72 @@ export default function Landing() {
               <span className="rv-outline block">You’re in</span>
               the show.
             </motion.h1>
-            <motion.div {...rise(0.14)} className="mt-9 flex flex-col items-start gap-6">
-              <p className="max-w-[440px] text-[0.85rem] leading-relaxed">
-                Customize 3D stages and avatars with AI, mint holographic QR tickets, and step into live concerts with proximity voice chat, synchronized dancing, and audience-controlled lasers.
+            <motion.div {...rise(0.14)} className="mt-8 flex flex-col items-start gap-5">
+              <p className="max-w-[460px] text-[0.85rem] leading-relaxed">
+                Follow the guided 4-step flow: craft your 3D stage &amp; avatar with AI, mint a holographic QR ticket, and step into a live crowd.
               </p>
-              <div className="flex flex-wrap gap-2.5">
-                <a href="/dj" className="group flex min-w-[220px] items-center justify-between rounded-full border-[1.5px] border-[#161616] py-1.5 pl-5 pr-1.5 text-[0.7rem] font-bold uppercase transition-colors hover:bg-[#161616] hover:text-white">
-                  Host a concert
-                  <i className="grid size-10 place-items-center rounded-full bg-[#161616] text-white transition-colors group-hover:bg-[#d7ff54] group-hover:text-[#161616]">
-                    <Arrow className="w-5" />
-                  </i>
-                </a>
-                <a href="/concert" className="flex items-center rounded-full bg-[#d7ff54] px-5 py-3 text-[0.7rem] font-bold uppercase ring-[1.5px] ring-[#161616] transition-transform hover:-translate-y-0.5">
-                  Join with code
-                </a>
-                <a href="/studio" className="flex items-center rounded-full border-[1.5px] border-[#161616] bg-white/70 px-4 py-3 text-[0.7rem] font-bold uppercase backdrop-blur transition-colors hover:bg-white">
-                  ✨ AI Studio
-                </a>
-                <a href="/tickets" className="flex items-center rounded-full border-[1.5px] border-[#161616] bg-white/70 px-4 py-3 text-[0.7rem] font-bold uppercase backdrop-blur transition-colors hover:bg-white">
-                  🎟️ Tickets
-                </a>
-                <a href="/marketplace" className="flex items-center rounded-full border-[1.5px] border-[#161616] bg-white/70 px-4 py-3 text-[0.7rem] font-bold uppercase backdrop-blur transition-colors hover:bg-white">
-                  🛍️ Market
-                </a>
+
+              <div className="w-full max-w-[560px] rounded-[24px] border-2 border-[#161616] bg-[#e8f2eb]/90 p-4 shadow-[6px_6px_0_#161616] backdrop-blur">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[0.6rem] font-bold uppercase tracking-[0.14em]">Guided Showtime Path</span>
+                  <div className="inline-flex rounded-full border-2 border-[#161616] bg-white p-0.5 text-[0.58rem] font-bold uppercase">
+                    {(['fan', 'dj'] as const).map((r) => (
+                      <button
+                        key={r}
+                        type="button"
+                        onClick={() => chooseRole(r)}
+                        className={`cursor-pointer rounded-full px-3 py-1 transition-colors ${role === r ? 'bg-[#161616] text-[#d7ff54]' : 'hover:bg-black/5'}`}
+                      >
+                        {r === 'fan' ? "I'm a Fan" : "I'm a DJ / Host"}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <ol className="mt-3 grid gap-2 sm:grid-cols-2">
+                  {pathSteps.map((s) => {
+                    const isDone = completed.includes(s.id)
+                    const isNext = nextStep.id === s.id
+                    return (
+                      <li key={s.id}>
+                        <a
+                          href={s.href}
+                          className={`flex items-center justify-between gap-2 rounded-2xl border-2 border-[#161616] px-3 py-2.5 transition-transform hover:-translate-y-0.5 ${
+                            isNext ? 'bg-[#d7ff54]' : isDone ? 'bg-[#161616] text-white' : 'bg-white/85 hover:bg-white'
+                          }`}
+                        >
+                          <div className="min-w-0">
+                            <p className={`text-[0.58rem] font-bold uppercase tracking-wider ${isDone && !isNext ? 'text-[#d7ff54]' : 'opacity-65'}`}>
+                              {isDone ? '✓ Done' : isNext ? `Next · Step ${s.num}` : `Step ${s.num}`}
+                            </p>
+                            <p className="truncate font-cond text-lg font-black uppercase italic leading-none">{s.label}</p>
+                          </div>
+                          <span className="shrink-0 text-xs font-black">→</span>
+                        </a>
+                      </li>
+                    )
+                  })}
+                </ol>
+
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <a
+                    href={nextStep.href}
+                    className="group flex flex-1 min-w-[210px] items-center justify-between rounded-full border-2 border-[#161616] bg-[#161616] py-1.5 pl-5 pr-1.5 text-[0.7rem] font-bold uppercase text-white transition-colors hover:bg-[#2c2a2a]"
+                  >
+                    <span>
+                      {completed.length > 0 ? `Continue · Step ${nextStep.num}: ${nextStep.shortLabel}` : `Start Step ${nextStep.num}: ${nextStep.shortLabel}`}
+                    </span>
+                    <i className="grid size-9 place-items-center rounded-full bg-[#d7ff54] text-[#161616]">
+                      <Arrow className="w-4" />
+                    </i>
+                  </a>
+                  <a href="/concert" className="rounded-full border-2 border-[#161616] bg-white px-4 py-2.5 text-[0.68rem] font-bold uppercase hover:bg-[#d7ff54]">
+                    Join code
+                  </a>
+                  <a href="/dj" className="rounded-full border-2 border-[#161616] bg-white px-4 py-2.5 text-[0.68rem] font-bold uppercase hover:bg-[#9aece6]">
+                    DJ booth
+                  </a>
+                </div>
               </div>
             </motion.div>
           </motion.div>
@@ -228,13 +289,22 @@ export default function Landing() {
         <div className="mt-14 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
           {steps.map((s, i) => (
             <Parallax key={s.n} speed={[0.3, 1.3, 0.6, 1.6][i]}>
-              <article className="flex min-h-[260px] flex-col justify-between rounded-[2px] p-6 transition-transform duration-200 hover:-translate-y-1.5" style={{ background: s.bg, color: s.fg }}>
-                <strong className="font-cond text-[clamp(4.6rem,11vw,7rem)] font-black italic leading-[0.7] tracking-[-0.06em]">{s.n}</strong>
+              <a
+                href={s.href}
+                className="group flex min-h-[260px] flex-col justify-between rounded-[2px] p-6 transition-transform duration-200 hover:-translate-y-1.5"
+                style={{ background: s.bg, color: s.fg }}
+              >
+                <div className="flex items-start justify-between">
+                  <strong className="font-cond text-[clamp(4.6rem,11vw,7rem)] font-black italic leading-[0.7] tracking-[-0.06em]">{s.n}</strong>
+                  <span className="rounded-full border border-current px-2.5 py-1 text-[0.58rem] font-bold uppercase opacity-75 group-hover:opacity-100">
+                    Open Step →
+                  </span>
+                </div>
                 <div>
                   <p className="font-cond text-2xl font-black uppercase italic leading-none">{s.t}</p>
                   <p className="mt-2 text-sm leading-snug opacity-80">{s.b}</p>
                 </div>
-              </article>
+              </a>
             </Parallax>
           ))}
         </div>

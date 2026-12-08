@@ -3,8 +3,10 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { supabase, hasBackend } from '../lib/supabase'
 import { useSession } from '../lib/auth'
 import { createConcert, deleteConcert, myConcerts, type Concert } from '../lib/concerts'
+import { loadCompletedJourneySteps, loadPerformerConfig, loadStageConfig, markJourneyStepDone } from '../lib/holoState'
 import { roomUrl } from '../lib/urls'
 import { Arrow, LiquidField, WaveLogo } from '../ui/brand'
+import JourneyBar from '../ui/JourneyBar'
 
 const input =
   'h-14 w-full rounded-full border-2 border-[#161616] bg-white/70 px-6 text-base font-bold outline-none backdrop-blur placeholder:font-medium placeholder:text-black/40 focus:bg-white'
@@ -111,6 +113,7 @@ function Dashboard({ userId, email }: { userId: string; email: string }) {
     setError(null)
     try {
       const c = await createConcert(title)
+      markJourneyStepDone('dj')
       window.location.assign(`/c/${c.code}`)
     } catch (err) {
       setError((err as Error).message)
@@ -134,6 +137,9 @@ function Dashboard({ userId, email }: { userId: string; email: string }) {
     setTimeout(() => setCopied(null), 1500)
   }
 
+  const stage = loadStageConfig()
+  const performer = loadPerformerConfig()
+
   return (
     <div className="w-full max-w-xl">
       <div className="flex items-center justify-between gap-3 text-[0.65rem] font-bold uppercase tracking-[0.12em]">
@@ -145,9 +151,17 @@ function Dashboard({ userId, email }: { userId: string; email: string }) {
       <h1 className="rv-head mt-4 text-[clamp(3rem,12vw,5.5rem)] italic leading-[0.8]">
         New <span className="rv-outline">concert</span>
       </h1>
-      <form onSubmit={create} className="mt-6 grid gap-3">
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border-2 border-[#161616] bg-white/75 px-4 py-2.5 text-xs backdrop-blur">
+        <span>
+          <strong className="uppercase">Stage Ready:</strong> {stage.name} ({stage.bpm} BPM) · {performer.persona.toUpperCase()}
+        </span>
+        <a href="/studio?tab=stage" className="font-bold uppercase underline underline-offset-4">
+          Edit in Studio →
+        </a>
+      </div>
+      <form onSubmit={create} className="mt-4 grid gap-3">
         <input className={input} required maxLength={60} placeholder="Concert name, e.g. Friday Night Holo" value={title} onChange={(e) => setTitle(e.target.value)} />
-        <PillButton disabled={busy || !title.trim()}>{busy ? 'Creating…' : 'Create concert + QR'}</PillButton>
+        <PillButton disabled={busy || !title.trim()}>{busy ? 'Creating…' : 'Create concert + QR & Enter Booth'}</PillButton>
       </form>
       {error && <p className="mt-3 rounded-2xl border-2 border-[#161616] bg-[#ff7168] px-4 py-3 text-sm font-semibold">{error}</p>}
 
@@ -191,15 +205,50 @@ function Dashboard({ userId, email }: { userId: string; email: string }) {
 /** /dj: DJ sign-up/sign-in, then create concerts (each gets a unique code + QR). */
 export default function DjPage() {
   const session = useSession()
+  const completed = loadCompletedJourneySteps()
+  const djStep = session ? 2 : 1
+
   return (
-    <main className="relative isolate min-h-dvh overflow-hidden px-5 pb-16 pt-[max(1.25rem,env(safe-area-inset-top))] font-dm text-[#161616]">
+    <main className="relative isolate min-h-dvh overflow-x-hidden px-4 pb-16 pt-[max(1.25rem,env(safe-area-inset-top))] font-dm text-[#161616] sm:px-6">
       <LiquidField />
       <div aria-hidden className="rv-grain" />
-      <a href="/" className="relative z-10 flex w-fit items-center gap-2.5 font-blk text-sm tracking-[-0.06em]">
-        <WaveLogo />
-        HOLOSTAGE
-      </a>
-      <div className="relative z-10 mx-auto mt-[8vh] flex max-w-xl justify-center">
+      <header className="relative z-10 mx-auto flex max-w-6xl items-center justify-between gap-3">
+        <a href="/" className="flex w-fit items-center gap-2.5 font-blk text-sm tracking-[-0.06em]">
+          <WaveLogo />
+          HOLOSTAGE
+        </a>
+        <div className="flex items-center gap-2 text-[0.65rem] font-bold uppercase">
+          <a href="/studio?tab=stage" className="rounded-full border-2 border-[#161616] bg-white/75 px-3.5 py-2 hover:bg-white">
+            3D Stage Studio
+          </a>
+          <a href="/concert" className="rounded-full bg-[#161616] px-4 py-2 text-white hover:bg-[#2c2a2a]">
+            Join with code →
+          </a>
+        </div>
+      </header>
+
+      <JourneyBar current="dj" completed={completed} hint="Step 02 · Host account & room launch" />
+
+      <div className="relative z-10 mx-auto mt-6 max-w-xl">
+        <div className="mb-5 flex flex-wrap items-center gap-1.5 text-[0.6rem] font-bold uppercase">
+          {[
+            [1, '1. DJ Account'],
+            [2, '2. Name & Launch Room'],
+            [3, '3. Queue Music & QR Live'],
+          ].map(([n, label]) => (
+            <span
+              key={n}
+              className={`rounded-full border-2 border-[#161616] px-3 py-1 ${
+                djStep === n ? 'bg-[#d7ff54]' : Number(n) < djStep ? 'bg-[#161616] text-[#d7ff54]' : 'bg-white/70 opacity-65'
+              }`}
+            >
+              {Number(n) < djStep ? `✓ ${label}` : label}
+            </span>
+          ))}
+        </div>
+      </div>
+
+      <div className="relative z-10 mx-auto flex max-w-xl justify-center">
         {!hasBackend ? (
           <p className="rounded-2xl border-2 border-[#161616] bg-white/80 p-5 font-semibold">DJ accounts need the Supabase backend. Add it to .env.local.</p>
         ) : session === undefined ? (
