@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { reactions } from '../data/concert'
+import { loadPerformerConfig, loadStageConfig } from '../lib/holoState'
 
 const Hologram3D = lazy(() => import('../concert/Hologram3D'))
 
@@ -13,6 +14,8 @@ type Floater = { id: number; emoji: string; x: number; mine: boolean }
 export default function HologramStage() {
   const still = useReducedMotion() ?? false
   const [floaters, setFloaters] = useState<Floater[]>([])
+  const [stage] = useState(() => loadStageConfig())
+  const [performer] = useState(() => loadPerformerConfig())
   const nextId = useRef(0)
 
   function spawn(emoji: string, mine = false) {
@@ -50,7 +53,7 @@ export default function HologramStage() {
         >
           {/* Real-time three.js hologram (particle-sampled rigged singer, custom shader). */}
           <Suspense fallback={<div className="aspect-[4/5] w-full" />}>
-            <Hologram3D still={still} className="aspect-[4/5] w-full [filter:drop-shadow(0_0_12px_rgba(94,242,255,0.5))]" />
+            <Hologram3D still={still} stage={stage} performer={performer} className="aspect-[4/5] w-full [filter:drop-shadow(0_0_12px_rgba(94,242,255,0.5))]" />
           </Suspense>
         </motion.div>
 

@@ -22,7 +22,7 @@ Built in a 45-minute vibe-coding hackathon · Theme: *Holographic Concert*
 | 🎧 **DJ accounts + concerts** | A DJ signs up (email + password) and creates concerts. Each gets a unique 6-character code and QR. |
 | 📡 **Live now** | The landing page lists every concert whose DJ is live (title, now playing, fan count), updated in real time. |
 | 📱 **Scan-in rooms** | Every phone that scans a concert's QR appears as a glowing fan in that room's crowd. Rooms are fully separate. |
-| 🎛️ **DJ booth** | Load any public Spotify playlist, album or artist link and pick tracks; every device's player follows. Only the concert's creator gets the booth: the server verifies their Supabase token. |
+| 🎛️ **DJ booth** | Paste a **YouTube** (video or playlist), **SoundCloud**, **Spotify** or direct audio-file link, then play it now or add it to the queue. Every device's player follows, and tracks auto-advance. Keyboard controls: `← →` prev/next, `1–9` jump, `S` shuffle, `B` booth, `Q` QR, `M` player, `?` help. Only the concert's creator gets the booth: the server verifies their Supabase token. |
 | 📣 **DJ promos** | Spotlight a promo (headline, details, link, image) on every screen for 15s, or run promos as a ticker. |
 | 🧑‍🎤 **3D hologram singer** | A real-time three.js performer: ~15k surface-sampled particles with a custom shader, projector beam, floor rings and dust. |
 | 🔥 **Live reactions** | Fans tap emojis that float above their character on every screen. |
@@ -55,7 +55,7 @@ flowchart LR
 | connect `?room&name&seed&device[&token]` | 404 for unknown rooms; `host` role only if the token's user owns the concert |
 | `{type:'hello'}` | room gets `{type:'roster', roster, you, isHost, state}` |
 | `{type:'react', emoji}` | room gets `{type:'react', from, emoji}` |
-| `{type:'playlist', url}` *(DJ only)* | loads the Spotify link; room gets `{type:'state', state}` |
+| `{type:'playlist', url, mode}` *(DJ only)* | loads a YouTube / SoundCloud / Spotify / audio link (`mode: 'append'` queues it); room gets `{type:'state', state}` |
 | `{type:'song', index}` *(DJ only)* | room gets `{type:'state', state}` |
 | `{type:'ad', action, …}` *(DJ only)* | add / remove / show / ticker; room gets `{type:'state', state}` |
 | `{type:'lobby'}` | sender gets `{type:'lobby', rooms}`; landing connections get pushes on every change |
@@ -143,7 +143,7 @@ supabase/migrations/  Database schema + RLS
 
 1. On the laptop, sign in at **`/dj`**, create a concert and click the QR card for the full-screen code.
 2. Everyone scans: they appear in the crowd, and the concert shows up under **Live now** on the landing page.
-3. Open the 🎧 DJ booth, paste a Spotify playlist link, tap a track: every phone follows.
+3. Open the 🎧 DJ booth, paste a YouTube playlist link (full songs), tap a track or press `→`: every phone follows.
 4. Push a promo with **Spotlight**, and ask for reactions.
 
 ---

@@ -37,7 +37,9 @@ export function loadSpotifyApi() {
  * track, every device loads and plays it. Playback starts after the fan's "Enter" tap (browsers require a
  * user gesture); if a browser still blocks it, the visible player's ▶ works. No player until there's a track.
  */
-export function useVenueSpotify(el: HTMLElement | null, uri: string | null, enabled: boolean) {
+export function useVenueSpotify(el: HTMLElement | null, uri: string | null, enabled: boolean, onEnded?: () => void) {
+  const ended = useRef(onEnded)
+  ended.current = onEnded
   const ctrl = useRef<Controller | null>(null)
   const [ready, setReady] = useState(false)
   const loaded = useRef<string | null>(null)
@@ -57,6 +59,13 @@ export function useVenueSpotify(el: HTMLElement | null, uri: string | null, enab
         c.addListener('ready', () => {
           setReady(true)
           c.play()
+        })
+        // Detect the end of a track: it was playing near its end, then paused.
+        let last = { paused: true, position: 0, duration: 0 }
+        c.addListener('playback_update', (e) => {
+          const d = (e as { data: { isPaused: boolean; position: number; duration: number } }).data
+          if (d.isPaused && !last.paused && last.duration > 0 && last.position >= last.duration - 1500) ended.current?.()
+          last = { paused: d.isPaused, position: d.position, duration: d.duration }
         })
       })
     })

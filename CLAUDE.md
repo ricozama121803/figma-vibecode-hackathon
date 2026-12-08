@@ -15,9 +15,9 @@ Prototype for a 2-person vibe-coding mini hackathon. **~45 minutes of build time
 ### Live rooms (AWS)
 
 - Backend: **API Gateway WebSocket → Lambda (`holostage-concert-ws`) → DynamoDB (`holostage-concert-connections`)**, us-west-2, on my personal AWS account (`personal` profile). Code + scripts: `infra/concert-ws/` (`./deploy.sh`; `STAGE=dev ./deploy.sh` for the dev stack). Lambda env gets the Supabase URL + anon key from `.env.local`.
-- Connect `?room&name&seed&device[&token]`. The Lambda checks the concert exists and marks a connection `host` only if the Supabase token's user is the concert's `host_id`, so DJs can't take over each other's rooms. Playlist/song/promo messages from non-hosts get `{type:'denied'}`. Room state (`__state#ROOM`): Spotify playlist (scraped from the public embed page), track index, promos, spotlight, ticker.
+- Connect `?room&name&seed&device[&token]`. The Lambda checks the concert exists and marks a connection `host` only if the Supabase token's user is the concert's `host_id`, so DJs can't take over each other's rooms. Playlist/song/promo messages from non-hosts get `{type:'denied'}`. Room state (`__state#ROOM`): queue of tracks `{src: spotify|youtube|soundcloud|audio, uri, title, artist}` (Spotify via its public embed page, YouTube via oEmbed / playlist page `ytInitialData`, SoundCloud via oEmbed; no API keys), track index, promos, spotlight, ticker.
 - Landing `Live now` (`src/landing/LiveConcerts.tsx`) is a `room=MAIN&device=spectator` connection that receives `{type:'lobby', rooms}` pushes.
-- Every device gets a Spotify iFrame player (`src/concert/spotify.ts`) following the DJ's track; the bottom dock (player + reactions + QR) is measured so fixed UI never overlaps. Hologram singer: `src/concert/Hologram3D.tsx` (three.js).
+- Every device gets a player for the current track's source (`src/concert/player.tsx`: YouTube IFrame API, SoundCloud Widget API, `<audio>`, Spotify iFrame API) following the DJ's track; the DJ's player auto-advances on end. DJ keyboard shortcuts live in `RoomPage.tsx`; the bottom dock (player + reactions + QR) is measured so fixed UI never overlaps. Hologram singer: `src/concert/Hologram3D.tsx` (three.js).
 
 ### Landing parallax
 

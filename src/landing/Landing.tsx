@@ -3,7 +3,7 @@ import HologramStage from './HologramStage'
 import Parallax from './Parallax'
 import LiveConcerts, { useLobby } from './LiveConcerts'
 import { Arrow, LiquidField, WaveLogo } from '../ui/brand'
-import { features } from '../data/concert'
+import { features, platformFeatures } from '../data/concert'
 
 // Liquid palette (from the Figma Make "Reverb" design).
 const C = { ink: '#161616', aqua: '#9aece6', coral: '#ff7168', lilac: '#c6adff', olive: '#53663c', cream: '#efffdc', acid: '#d7ff54' }
@@ -21,23 +21,23 @@ function FeatureIcon({ name }: { name: (typeof features)[number]['icon'] }) {
   )
 }
 
-function SectionIndex({ n, label, dark = false }: { n: string; label: string; dark?: boolean }) {
+function SectionIndex({ n, total = '04', label, dark = false }: { n: string; total?: string; label: string; dark?: boolean }) {
   return (
     <div className={`flex justify-between border-t pt-3 text-[0.6rem] font-semibold uppercase tracking-[0.1em] ${dark ? 'border-white/20 text-white/50' : 'border-black/25 text-black/55'}`}>
-      <span>{n} / 03</span>
+      <span>{n} / {total}</span>
       <span>{label}</span>
     </div>
   )
 }
 
 const steps = [
-  { n: '01', t: 'Make a DJ account', b: 'Email + password. Ten seconds.', bg: C.coral, fg: C.ink },
-  { n: '02', t: 'Create a concert', b: 'It gets a unique code and QR. Put it on the big screen.', bg: C.aqua, fg: C.ink },
-  { n: '03', t: 'DJ the room', b: 'Load a Spotify playlist, pick tracks, push promos to every phone.', bg: C.lilac, fg: C.ink },
-  { n: '04', t: 'Fans scan in', b: 'They show up as holograms in the crowd and react live.', bg: C.olive, fg: '#fff' },
+  { n: '01', t: 'Design with AI Studio', b: 'Build your 3D stage, holographic performer, and custom avatar in seconds.', bg: C.coral, fg: C.ink },
+  { n: '02', t: 'Mint Holo-Tickets', b: 'Grab animated QR passes, trade collectibles, or equip gear from the market.', bg: C.aqua, fg: C.ink },
+  { n: '03', t: 'DJ & Go Live', b: 'Load YouTube, Spotify or SoundCloud tracks, launch polls, and push promos.', bg: C.lilac, fg: C.ink },
+  { n: '04', t: 'Dance, Chat & Light Up', b: 'Sync dance squads, talk in proximity voice, and control stage lasers live.', bg: C.olive, fg: '#fff' },
 ]
 
-/** Landing page for HOLOSTAGE: live holographic concert rooms that DJs host and fans scan into. */
+/** Landing page for HOLOSTAGE: live holographic concert rooms, 3D stage/avatar/AI studio, ticketing, and marketplace. */
 export default function Landing() {
   const still = useReducedMotion() ?? false
   const { scrollY } = useScroll()
@@ -62,15 +62,17 @@ export default function Landing() {
         </motion.div>
         <div aria-hidden className="rv-grain" />
 
-        <header className="relative z-10 flex items-center justify-between px-5 py-6 md:px-[4vw]">
+        <header className="relative z-10 flex items-center justify-between gap-3 px-5 py-6 md:px-[4vw]">
           <a href="/" className="flex items-center gap-2.5 font-blk text-sm tracking-[-0.06em]">
             <WaveLogo />
             HOLOSTAGE
           </a>
-          <nav className="hidden gap-7 text-[0.65rem] font-bold uppercase md:flex">
+          <nav className="hidden gap-6 text-[0.65rem] font-bold uppercase lg:flex">
             {[
               ['Live now', '#live-now'],
-              ['How it works', '#how'],
+              ['AI Studio', '/studio'],
+              ['Tickets', '/tickets'],
+              ['Marketplace', '/marketplace'],
               ['Join with code', '/concert'],
             ].map(([l, h]) => (
               <a key={l} href={h} className="underline-offset-[5px] hover:underline">
@@ -78,17 +80,22 @@ export default function Landing() {
               </a>
             ))}
           </nav>
-          <a href="/dj" className="flex items-center gap-2 rounded-full bg-[#161616] px-4 py-3 text-[0.65rem] font-bold uppercase text-white transition-colors hover:bg-[#2c2a2a]">
-            Host a concert <Arrow />
-          </a>
+          <div className="flex items-center gap-2">
+            <a href="/studio" className="rounded-full border-[1.5px] border-[#161616] bg-white/60 px-3.5 py-2.5 text-[0.62rem] font-bold uppercase backdrop-blur hover:bg-white lg:hidden">
+              Studio
+            </a>
+            <a href="/dj" className="flex items-center gap-2 rounded-full bg-[#161616] px-4 py-3 text-[0.65rem] font-bold uppercase text-white transition-colors hover:bg-[#2c2a2a]">
+              Host a concert <Arrow />
+            </a>
+          </div>
         </header>
 
-        <div className="relative z-[2] mx-auto mt-[clamp(40px,8vh,110px)] grid w-[min(1280px,calc(100%-40px))] items-center gap-12 lg:grid-cols-[1fr_420px]">
+        <div className="relative z-[2] mx-auto mt-[clamp(36px,7vh,96px)] grid w-[min(1280px,calc(100%-40px))] items-center gap-12 lg:grid-cols-[1fr_420px]">
           <motion.div style={{ y: heroTextY, opacity: heroTextOpacity }}>
             <motion.p {...rise(0)} className="mb-5 flex items-center gap-3.5 text-[0.65rem] font-bold uppercase tracking-[0.13em]">
               <span className="grid size-8 place-items-center rounded-full border-[1.5px] border-[#161616] text-[0.56rem]">01</span>
               <span className={`size-2 rounded-full ${liveCount ? 'animate-pulse bg-[#ff3b30] motion-reduce:animate-none' : 'bg-black/30'}`} />
-              {liveCount ? `${liveCount} ${liveCount === 1 ? 'concert' : 'concerts'} live now` : 'Holographic concert rooms'}
+              {liveCount ? `${liveCount} ${liveCount === 1 ? 'concert' : 'concerts'} live now` : 'Holographic concert platform'}
             </motion.p>
             <motion.h1 {...rise(0.06)} className="rv-head max-w-[1040px] origin-left scale-x-[0.96] text-[clamp(4rem,9vw,8.6rem)] italic leading-[0.76]">
               Scan in.
@@ -96,18 +103,27 @@ export default function Landing() {
               the show.
             </motion.h1>
             <motion.div {...rise(0.14)} className="mt-9 flex flex-col items-start gap-6">
-              <p className="max-w-[400px] text-[0.85rem] leading-relaxed">
-                DJs spin up a concert and put its QR on the big screen. Everyone who scans in appears as a hologram fan in a shared virtual venue, hearing exactly what the DJ plays.
+              <p className="max-w-[440px] text-[0.85rem] leading-relaxed">
+                Customize 3D stages and avatars with AI, mint holographic QR tickets, and step into live concerts with proximity voice chat, synchronized dancing, and audience-controlled lasers.
               </p>
-              <div className="flex flex-wrap gap-3">
-                <a href="/dj" className="group flex min-w-[230px] items-center justify-between rounded-full border-[1.5px] border-[#161616] py-1.5 pl-5 pr-1.5 text-[0.7rem] font-bold uppercase transition-colors hover:bg-[#161616] hover:text-white">
+              <div className="flex flex-wrap gap-2.5">
+                <a href="/dj" className="group flex min-w-[220px] items-center justify-between rounded-full border-[1.5px] border-[#161616] py-1.5 pl-5 pr-1.5 text-[0.7rem] font-bold uppercase transition-colors hover:bg-[#161616] hover:text-white">
                   Host a concert
-                  <i className="grid size-11 place-items-center rounded-full bg-[#161616] text-white transition-colors group-hover:bg-[#d7ff54] group-hover:text-[#161616]">
+                  <i className="grid size-10 place-items-center rounded-full bg-[#161616] text-white transition-colors group-hover:bg-[#d7ff54] group-hover:text-[#161616]">
                     <Arrow className="w-5" />
                   </i>
                 </a>
-                <a href="/concert" className="flex items-center rounded-full bg-[#d7ff54] px-5 py-3.5 text-[0.7rem] font-bold uppercase ring-[1.5px] ring-[#161616] transition-transform hover:-translate-y-0.5">
-                  Join with a code
+                <a href="/concert" className="flex items-center rounded-full bg-[#d7ff54] px-5 py-3 text-[0.7rem] font-bold uppercase ring-[1.5px] ring-[#161616] transition-transform hover:-translate-y-0.5">
+                  Join with code
+                </a>
+                <a href="/studio" className="flex items-center rounded-full border-[1.5px] border-[#161616] bg-white/70 px-4 py-3 text-[0.7rem] font-bold uppercase backdrop-blur transition-colors hover:bg-white">
+                  ✨ AI Studio
+                </a>
+                <a href="/tickets" className="flex items-center rounded-full border-[1.5px] border-[#161616] bg-white/70 px-4 py-3 text-[0.7rem] font-bold uppercase backdrop-blur transition-colors hover:bg-white">
+                  🎟️ Tickets
+                </a>
+                <a href="/marketplace" className="flex items-center rounded-full border-[1.5px] border-[#161616] bg-white/70 px-4 py-3 text-[0.7rem] font-bold uppercase backdrop-blur transition-colors hover:bg-white">
+                  🛍️ Market
                 </a>
               </div>
             </motion.div>
@@ -168,13 +184,45 @@ export default function Landing() {
         </Parallax>
       </section>
 
-      {/* ── 03 How it works ── */}
+      {/* ── 03 Platform Features (Top 10) ── */}
+      <section id="features" className="bg-[#161616] px-5 pb-24 pt-12 text-[#f6f4ec] md:px-[clamp(40px,5vw,80px)]">
+        <SectionIndex n="03" label="Platform suite" dark />
+        <div className="mt-10 flex flex-wrap items-end justify-between gap-4">
+          <h2 className="rv-head text-[clamp(3.2rem,8vw,6.8rem)] italic leading-[0.82]">
+            Everything <span className="text-[#d7ff54]">live</span> in one stage.
+          </h2>
+          <a href="/studio" className="rounded-full bg-[#d7ff54] px-5 py-2.5 text-[0.68rem] font-bold uppercase text-[#161616]">
+            Open AI &amp; 3D Studio →
+          </a>
+        </div>
+        <div className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          {platformFeatures.map((pf) => (
+            <a
+              key={pf.num}
+              href={pf.href}
+              className="group flex flex-col justify-between rounded-[22px] border border-white/15 bg-white/[0.04] p-4 transition-colors hover:border-[#d7ff54] hover:bg-white/[0.09]"
+            >
+              <div>
+                <div className="flex items-center justify-between text-[0.6rem] font-bold uppercase tracking-widest">
+                  <span className="text-[#9aece6]">{pf.num}</span>
+                  <span className="rounded-full border border-white/20 px-2 py-0.5 text-white/75 group-hover:border-[#d7ff54] group-hover:text-[#d7ff54]">{pf.tag}</span>
+                </div>
+                <h3 className="mt-3 font-cond text-xl font-black uppercase italic leading-none group-hover:text-[#d7ff54]">{pf.title}</h3>
+                <p className="mt-2 text-xs leading-relaxed text-white/60">{pf.body}</p>
+              </div>
+              <span className="mt-4 text-[0.6rem] font-bold uppercase tracking-wider text-white/50 group-hover:text-white">Launch →</span>
+            </a>
+          ))}
+        </div>
+      </section>
+
+      {/* ── 04 How it works ── */}
       <section id="how" className="bg-[#e8f2eb] px-5 py-24 md:px-[clamp(40px,5vw,80px)]">
-        <SectionIndex n="03" label="How it works" />
+        <SectionIndex n="04" label="How it works" />
         <div className="mt-12">
-          <p className="mb-5 text-[0.65rem] font-bold uppercase tracking-[0.16em] text-[#bc3f3a]">For DJs, hosts &amp; venues</p>
+          <p className="mb-5 text-[0.65rem] font-bold uppercase tracking-[0.16em] text-[#bc3f3a]">For DJs, artists &amp; fans</p>
           <h2 className="rv-head max-w-[900px] text-[clamp(3.8rem,10vw,9.5rem)] italic leading-[0.78]">
-            Your <span className="rv-outline">crowd.</span> Your music.
+            Your <span className="rv-outline">crowd.</span> Your world.
           </h2>
         </div>
         <div className="mt-14 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
@@ -206,15 +254,23 @@ export default function Landing() {
           <br />
           <span className="rv-outline">Host the show.</span>
         </h2>
-        <a
-          href="/dj"
-          className="relative z-10 mx-auto mt-12 flex w-[min(280px,85vw)] items-center justify-between rounded-full border-2 border-[#161616] bg-[#d7ff54] py-1.5 pl-6 pr-1.5 text-[0.72rem] font-bold uppercase transition-[transform,box-shadow] duration-200 hover:-translate-x-1 hover:-translate-y-1 hover:shadow-[8px_8px_0_#161616]"
-        >
-          Host a concert
-          <i className="grid size-11 place-items-center rounded-full bg-[#161616] text-white">
-            <Arrow className="w-5" />
-          </i>
-        </a>
+        <div className="relative z-10 mx-auto mt-12 flex flex-wrap justify-center gap-3">
+          <a
+            href="/dj"
+            className="flex w-[min(270px,85vw)] items-center justify-between rounded-full border-2 border-[#161616] bg-[#d7ff54] py-1.5 pl-6 pr-1.5 text-[0.72rem] font-bold uppercase transition-[transform,box-shadow] duration-200 hover:-translate-x-1 hover:-translate-y-1 hover:shadow-[8px_8px_0_#161616]"
+          >
+            Host a concert
+            <i className="grid size-11 place-items-center rounded-full bg-[#161616] text-white">
+              <Arrow className="w-5" />
+            </i>
+          </a>
+          <a
+            href="/studio"
+            className="flex items-center rounded-full border-2 border-[#161616] bg-white/80 px-6 py-3.5 text-[0.72rem] font-bold uppercase backdrop-blur hover:bg-white"
+          >
+            Customize in AI Studio
+          </a>
+        </div>
         <div className="absolute inset-x-5 bottom-6 z-10 flex items-end justify-between border-t-[1.5px] border-[#161616] pt-4 md:inset-x-[4vw]">
           <a href="/" className="flex items-center gap-2.5 font-blk text-sm tracking-[-0.06em]">
             <WaveLogo />
